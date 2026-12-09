@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhatTheFish</title>
+<meta name="description" content="Same-day boneless fish, traced from Chennai's boats to your plate. Built on RelateDB.">
+<link rel="stylesheet" href="/brand.css">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="wordmark">WhatThe<b>Fish</b></p>
+    <p class="tagline">Boat-to-plate fish trace on RelateDB. Follow one catch from a Chennai kuppam to the customer's door.</p>
+  </header>
+
+  <section class="card current" id="start">
+    <div class="card-head"><span class="step-no">1</span><h2>A boat lands its catch</h2></div>
+    <div class="fields">
+      <label class="field full"><span class="label">Boat</span><select id="boat"></select></label>
+      <label class="field"><span class="label">Fish (declared)</span><select id="species"></select></label>
+      <label class="field"><span class="label">Whole weight (kg)</span><input id="kg" type="number" min="1" max="200" step="0.5" value="10"></label>
+      <label class="field full"><span class="label">Photo of the fish (optional)</span><input id="photo" type="file" accept="image/*" capture="environment">
+        <span class="small" id="scanmode"></span></label>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="go">Land the catch</button>
+      <button class="btn secondary" id="play">Play the whole story</button>
+    </div>
+    <p class="err hidden" id="err"></p>
+  </section>
+
+  <div id="steps"></div>
+
+  <footer class="small">Sample data for the demo: real kuppams, made-up people and prices. <a href="#" id="reset">Reset the graph</a></footer>
+</main>
+
+<script src="/graph.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const rupee = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const kg = (n) => (Math.round(n * 100) / 100) + " kg";
+let state = { catchId: null, step: 0, playing: false, photo: null };
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+
+function cypher(q) { return `<details class="cy"><summary>Show the Cypher</summary><pre>${esc(q.trim())}</pre></details>`; }
+
+function card(no, title, right, body, nextLabel) {
+  document.querySelectorAll(".card.current").forEach((c) => c.classList.remove("current"));
+  const el = document.createElement("section");
+  el.className = "card current";
+  el.innerHTML = `<div class="card-head"><span class="step-no">${no}</span><h2>${title}</h2>${right ? `<span class="small">${right}</span>` : ""}</div>${body}` +
+    (nextLabel ? `<div class="btn-row"><button class="btn next">${nextLabel}</button></div>` : "");
+  $("#steps").appendChild(el);
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const btn = $(".next", el);
+  if (btn) {
+    btn.onclick = () => { btn.disabled = true; run(); };
+    if (state.playing) setTimeout(() => btn.click(), 2600);
+  }
+  return el;
+}
+
+function band(label) { return label.replace(" ", "-"); }
+
+const steps = [
+  async () => {
+    const r = await api("/api/land", { boat_id: $("#boat").value, species: $("#species").value, raw_kg: Number($("#kg").value) });
+    state.catchId = r.catch_id;
+    card(2, `Landed at ${esc(r.kuppam)}`, `<span class="code">${r.catch_id}</span>`,
+      `<div class="stats">
+        <div class="stat"><div class="label">Boat</div><div class="v">${esc(r.boat)}</div></div>
+        <div class="stat"><div class="label">Fisherman</div><div class="v">${esc(r.fisherman)}</div></div>
+        <div class="stat"><div class="label">Whole</div><div class="v">${kg(r.raw_kg)}</div></div>
+      </div>
+      <p class="small">A new <b>Catch</b> node is linked to the boat and the kuppam where it landed.</p>${cypher(r.cypher)}`,
+      "Scan the photo");
+  },
+  async () => {
+    let body = { catch_id: state.catchId };
+    if (state.photo) Object.assign(body, state.photo);
+    const r = await api("/api/scan", body);
+    const reasons = r.reasons.map((x) => `<li>${esc(x)}</li>`).join("");
+    card(3, "Freshness check", r.mode === "ai" ? "AI photo check" : "Demo mode",
+      `<div style="display:flex;align-items:end;gap:16px;flex-wrap:wrap">
+        <div class="display">${r.freshness}<span class="small">/100</span></div>
+        <div><span class="badge ${band(r.label)}">${esc(r.label)}</span>
+        <div class="num" style="margin-top:6px">${esc(r.species)} · ${esc(r.tamil)}</div>
+        <div class="small">Confidence ${Math.round(r.confidence * 100)}%</div></div>
+      </div>
+      <ul class="small">${reasons}</ul>
+      <p class="small">${r.accepted ? `Above the freshness gate of ${r.gate}, so it can be offered.` : `<span class="err">Below the gate of ${r.gate}: rejected. Nobody is offered this fish.</span>`}</p>
+      ${cypher(r.cypher)}`,
+      r.accepted ? "Find customers" : null);
+  },
+  async () => {
+    const r = await api("/api/match", { catch_id: state.catchId });
+    const rows = r.offers.map((o) => `<li><span class="num">${esc(o.name)}</span><span class="right"><span class="chip">${esc(o.channel)}</span></span>
+      <span class="sub small">${esc(o.area)} · ${esc(o.reason)}</span></li>`).join("");
+    card(4, `${r.offers.length} customers notified`, "",
+      `<ul class="rows">${rows}</ul>
+      <p class="small">The graph finds who asked for this fish, who bought it before, and who is open to trying something new, then uses each person's preferred channel.</p>${cypher(r.cypher)}`,
+      "Work out the fillet yield");
+  },
+  async () => {
+    const r = await api("/api/yield", { catch_id: state.catchId });
+    const keep = Math.round((1 - r.wastage) * 100);
+    card(5, "Fillet yield", "",
+      `<div class="bar"><div class="keep" style="width:${keep}%">${kg(r.fillet_kg)} fillet</div><div class="lose" style="width:${100 - keep}%">${100 - keep}% head, bones</div></div>
+      <div class="stats">
+        <div class="stat"><div class="label">Portions</div><div class="v">${r.portions} × ${r.portion_kg} kg</div></div>
+        <div class="stat"><div class="label">Asked for</div><div class="v">${kg(r.demand_kg)}</div></div>
+        <div class="stat"><div class="label">Available</div><div class="v">${kg(r.fillet_kg)}</div></div>
+      </div>
+      <p class="small">${kg(r.raw_kg)} whole becomes ${kg(r.fillet_kg)} of boneless fillet. ${r.demand_kg > r.fillet_kg ? "More people want it than there is fish." : "There is enough for everyone."}</p>${cypher(r.cypher)}`,
+      "Allocate the fish");
+  },
+  async () => {
+    const r = await api("/api/allocate", { catch_id: state.catchId });
+    const win = r.winners.map((w) => `<li><span class="num">${esc(w.name)}${w.any_price ? ' <span class="chip">any price</span>' : ""}</span>
+      <span class="right num">${kg(w.qty_kg)} · ${rupee(w.price)}/kg</span></li>`).join("");
+    const lose = r.losers.map((l) => `<li class="muted-row"><span>${esc(l.name)}</span><span class="right small">Waitlisted, next catch</span></li>`).join("");
+    card(6, r.mode === "auction" ? "Auction" : "Fixed price", `<span class="badge ${r.mode}">${r.mode === "auction" ? "High demand" : "Normal demand"}</span>`,
+      `<p class="small">${esc(r.rule)}</p><ul class="rows">${win}${lose}</ul>${cypher(r.cypher)}`,
+      "Clean, pack and print QR codes");
+  },
+  async () => {
+    const r = await api("/api/pack", { catch_id: state.catchId });
+    const packs = r.packs.map((p) => `<a class="pack" href="/trace/${p.pack_id}" target="_blank">
+      <div class="wm">WhatThe<b>Fish</b></div><img src="/qr/${p.pack_id}.svg" alt="QR code for ${esc(p.customer)}'s pack">
+      <div class="num">${esc(p.customer)} · ${kg(p.qty_kg)}</div><div class="code">${p.pack_id}</div></a>`).join("");
+    card(7, `${r.packs.length} packs ready`, "Neelankarai → Porter",
+      `<p class="small">Each boneless pack gets a QR code. Tap or scan one to see its journey.</p><div class="packs">${packs}</div>${cypher(r.cypher)}`,
+      "Show the graph");
+  },
+  async () => {
+    const g = await api(`/api/graph?catch=${state.catchId}`);
+    const el = card(8, "One connected graph", "",
+      `<div class="graph-box" id="gbox"></div><div class="legend" id="glegend"></div>
+      <p class="small" id="gcount"></p>
+      <div class="btn-row"><button class="btn secondary" id="recall">If this catch goes bad: recall</button></div>
+      <div id="recallout"></div>`, null);
+    const out = drawGraph($("#gbox", el), g);
+    $("#glegend", el).innerHTML = out.legend;
+    $("#gcount", el).textContent = `${out.counts.nodes} nodes and ${out.counts.edges} relationships for this one catch, all in a single RelateDB file.`;
+    $("#recall", el).onclick = async () => {
+      const r = await api(`/api/recall/${state.catchId}`);
+      $("#recallout", el).innerHTML = `<p class="small"><span class="badge old">Recall</span> One hop from the catch finds every pack and who to refund:</p>
+        <ul class="rows">${r.packs.map((p) => `<li><span>${esc(p.customer)}</span><span class="right small">${esc(p.channel)} · <span class="code">${p.pack_id}</span></span></li>`).join("")}</ul>${cypher(r.cypher)}`;
+    };
+    state.playing = false;
+  },
+];
+
+async function run() {
+  try {
+    $("#err").classList.add("hidden");
+    await steps[state.step++]();
+  } catch (e) {
+    $("#err").textContent = e.message; $("#err").classList.remove("hidden");
+    state.playing = false;
+  }
+}
+
+function start(play) {
+  $("#steps").innerHTML = "";
+  state = { ...state, catchId: null, step: 0, playing: play };
+  $("#go").disabled = true; $("#play").disabled = true;
+  run().finally(() => { $("#go").disabled = false; $("#play").disabled = false; });
+}
+
+$("#go").onclick = () => start(false);
+$("#play").onclick = () => start(true);
+$("#reset").onclick = async (e) => { e.preventDefault(); await api("/api/reset", {}); location.reload(); };
+$("#photo").onchange = () => {
+  const f = $("#photo").files[0];
+  if (!f) { state.photo = null; return; }
+  const img = new Image();
+  img.onload = () => { // shrink to keep uploads small on mobile data
+    const s = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    state.photo = { image_b64: c.toDataURL("image/jpeg", 0.85).split(",")[1], media_type: "image/jpeg" };
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+api("/api/state").then((s) => {
+  $("#boat").innerHTML = s.boats.map((b) => `<option value="${b.id}">${esc(b.name)} · ${esc(b.fisherman)} · ${esc(b.kuppam)}</option>`).join("");
+  $("#species").innerHTML = s.species.map((x) => `<option value="${x.key}" ${x.key === "grouper" ? "selected" : ""}>${esc(x.english)} · ${esc(x.tamil)}</option>`).join("");
+  $("#scanmode").textContent = s.ai_scan ? "A photo will be checked by the vision model." : "Demo mode: without an API key the check shows a sample score.";
+});
+</script>
+</body>
+</html>

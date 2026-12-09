@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your fish's journey · WhatTheFish</title>
+<link rel="stylesheet" href="/brand.css">
+</head>
+<body>
+<main class="wrap">
+  <header><p class="wordmark">WhatThe<b>Fish</b></p><p class="tagline">Where your fish came from</p></header>
+  <section class="card" id="head"><p class="small">Loading…</p></section>
+  <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline" id="tl"></ol></section>
+  <section class="card">
+    <h2>Our promise</h2>
+    <p class="small">If it doesn't feel fresh, tell us. No-questions refund, or your next fish is free.</p>
+  </section>
+  <footer class="small"><a href="/">See how it works</a></footer>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const id = location.pathname.split("/").pop();
+const when = (t) => t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "On its way";
+fetch("/api/trace/" + encodeURIComponent(id)).then((r) => r.json()).then((t) => {
+  if (t.error) { document.getElementById("head").innerHTML = `<p class="err">${esc(t.error)}</p>`; return; }
+  const scan = t.steps.find((s) => s.key === "scan");
+  const label = (scan.title.match(/\((.*)\)/) || [])[1] || "fresh";
+  const score = (scan.title.match(/(\d+)\/100/) || [])[1];
+  document.getElementById("head").innerHTML = `
+    <div class="label">Boneless fillet</div>
+    <div class="display" style="margin:4px 0">${esc(t.species)}</div>
+    <div class="num">${esc(t.tamil)} · ${t.qty_kg} kg · ₹${Number(t.price_per_kg).toLocaleString("en-IN")}/kg</div>
+    <div style="margin-top:12px"><span class="badge ${label.replace(" ", "-")}">Freshness ${score}/100 · ${esc(label)}</span></div>
+    <div class="code" style="margin-top:12px">${esc(t.pack_id)}</div>`;
+  document.getElementById("tl").innerHTML = t.steps.map((s) =>
+    `<li class="${s.at ? "" : "pending"}"><div class="t">${esc(s.title)}</div><div class="small">${esc(s.detail)}</div><div class="small">${when(s.at)}</div></li>`).join("");
+});
+</script>
+</body>
+</html>
