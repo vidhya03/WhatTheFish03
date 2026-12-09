@@ -4,12 +4,21 @@ import io
 import json
 import os
 import traceback
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import segno
 
 from . import agent, graph, vision
+
+JSON = "application/json; charset=utf-8"
+DB = ThreadPoolExecutor(max_workers=1, thread_name_prefix="relatedb")
+
+
+def _r(code, body, ctype=JSON):
+    return code, body, ctype
+
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -53,18 +62,38 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------------------ routes
     def do_GET(self):
         url = urlparse(self.path)
-        path, qs = url.path, parse_qs(url.query)
+        self._reply(self._get, url.path, parse_qs(url.query), self._base_url())
+
+    def do_POST(self):
+        try:
+            b = self._body()
+        except Exception as e:
+            return self._send(400, {"error": f"Bad request body: {e}"})
+        self._reply(self._post, urlparse(self.path).path, b)
+
+    def _reply(self, route, *args):
+        # Sockets are served on many threads; all graph work runs on one thread,
+        # because a RelateDB connection belongs to the thread that opened it.
+        try:
+            code, body, ctype = DB.submit(route, *args).result()
+        except Exception as e:
+            traceback.print_exc()
+            code, body, ctype = 500, {"error": str(e)}, JSON
+        self._send(code, body, ctype)
+
+    @staticmethod
+    def _get(path, qs, base_url):
         try:
             if path in ("/", "/index.html"):
-                return self._send(200, _read_static("index.html"), "text/html; charset=utf-8")
+                return _r(200, _read_static("index.html"), "text/html; charset=utf-8")
             if path.startswith("/trace/"):
-                return self._send(200, _read_static("trace.html"), "text/html; charset=utf-8")
+                return _r(200, _read_static("trace.html"), "text/html; charset=utf-8")
             if path == "/brand.css":
-                return self._send(200, _read_static("brand.css"), "text/css; charset=utf-8")
+                return _r(200, _read_static("brand.css"), "text/css; charset=utf-8")
             if path == "/graph.js":
-                return self._send(200, _read_static("graph.js"), "text/javascript; charset=utf-8")
+                return _r(200, _read_static("graph.js"), "text/javascript; charset=utf-8")
             if path == "/api/state":
-                return self._send(200, {
+                return _r(200, {
                     "boats": agent.boats(),
                     "species": agent.species_list(),
                     "customers": graph.q1("MATCH (c:Customer) RETURN count(c) AS n")["n"],
@@ -73,61 +102,64 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if path == "/api/graph":
                 cid = (qs.get("catch") or [None])[0]
-                return self._send(200, agent.graph_view(cid))
+                return _r(200, agent.graph_view(cid))
             if path.startswith("/api/trace/"):
                 t = agent.trace(path.rsplit("/", 1)[1])
-                return self._send(200 if t else 404, t or {"error": "Pack not found"})
+                return _r(200 if t else 404, t or {"error": "Pack not found"})
             if path.startswith("/api/recall/"):
-                return self._send(200, agent.recall(path.rsplit("/", 1)[1]))
+                return _r(200, agent.recall(path.rsplit("/", 1)[1]))
             if path.startswith("/api/catch/"):
                 cid = path.rsplit("/", 1)[1]
                 packs = graph.q("MATCH (p:Pack)-[:CUT_FROM]->(c:Catch {id: $id}), (p)-[:FOR]->(cu:Customer) "
                                 "RETURN p.id AS pack_id, cu.name AS customer, p.qty_kg AS qty_kg ORDER BY p.id", {"id": cid})
-                return self._send(200, {"catch_id": cid, "packs": packs})
+                return _r(200, {"catch_id": cid, "packs": packs})
             if path.startswith("/qr/") and path.endswith(".svg"):
                 pack_id = path[len("/qr/"):-len(".svg")]
                 buf = io.BytesIO()
-                segno.make(f"{self._base_url()}/trace/{pack_id}", error="m").save(
+                segno.make(f"{base_url}/trace/{pack_id}", error="m").save(
                     buf, kind="svg", scale=6, dark="#0B2530", light="#FFFFFF", border=2)
                 svg = buf.getvalue()
-                return self._send(200, svg, "image/svg+xml")
-            return self._send(404, {"error": "Not found"})
+                return _r(200, svg, "image/svg+xml")
+            return _r(404, {"error": "Not found"})
         except Exception as e:  # keep the demo alive and say what broke
             traceback.print_exc()
-            return self._send(500, {"error": str(e)})
+            return _r(500, {"error": str(e)})
 
-    def do_POST(self):
-        path = urlparse(self.path).path
+    @staticmethod
+    def _post(path, b):
         try:
-            b = self._body()
             if path == "/api/reset":
                 graph.reset()
-                return self._send(200, {"ok": True})
+                return _r(200, {"ok": True})
             if path == "/api/land":
-                return self._send(200, agent.land(b.get("boat_id", "B1"), b.get("species", "grouper"), b.get("raw_kg", 10)))
+                return _r(200, agent.land(b.get("boat_id", "B1"), b.get("species", "grouper"), b.get("raw_kg", 10)))
             if path == "/api/scan":
-                return self._send(200, agent.scan(b["catch_id"], b.get("image_b64"), b.get("media_type", "image/jpeg")))
+                return _r(200, agent.scan(b["catch_id"], b.get("image_b64"), b.get("media_type", "image/jpeg")))
             if path == "/api/match":
-                return self._send(200, agent.match(b["catch_id"]))
+                return _r(200, agent.match(b["catch_id"]))
             if path == "/api/yield":
-                return self._send(200, agent.compute_yield(b["catch_id"]))
+                return _r(200, agent.compute_yield(b["catch_id"]))
             if path == "/api/allocate":
-                return self._send(200, agent.allocate(b["catch_id"]))
+                return _r(200, agent.allocate(b["catch_id"]))
             if path == "/api/pack":
-                return self._send(200, agent.pack(b["catch_id"]))
-            return self._send(404, {"error": "Not found"})
+                return _r(200, agent.pack(b["catch_id"]))
+            return _r(404, {"error": "Not found"})
         except Exception as e:
             traceback.print_exc()
-            return self._send(500, {"error": str(e)})
+            return _r(500, {"error": str(e)})
 
 
 def main():
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
-    graph.connect()
-    if not graph.is_seeded():
-        graph.reset()
+    def _open():
+        graph.connect()
+        if not graph.is_seeded():
+            graph.reset()
+
+    DB.submit(_open).result()
     print(f"WhatTheFish running on http://localhost:{port}  (graph: {graph._db_path})")
     print("Photo scan:", "vision model on" if vision.ai_available() else "demo mode (set ANTHROPIC_API_KEY and WTF_VISION_MODEL for real photos)")
-    # RelateDB connections are tied to the thread that opened them, so serve on one thread.
-    HTTPServer((host, port), Handler).serve_forever()
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = True
+    server.serve_forever()
