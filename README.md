@@ -45,12 +45,14 @@ Every question the business asks is a walk through relationships: *who wants thi
 Needs Python 3.10 or newer.
 
 ```bash
-git clone <this repo>
-cd whatthefish
+git clone https://github.com/vidhya03/WhatTheFish.git
+cd WhatTheFish
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m whatthefish
 ```
+
+**Or in GitHub Codespaces:** Code → Codespaces → Create codespace on main. It installs everything and starts the app by itself; open port 8000 when prompted.
 
 Open http://localhost:8000 and tap **Play the whole story**, or step through it with **Land the catch**. Tap any QR code to open that pack's journey page.
 

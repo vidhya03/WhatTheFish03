@@ -1,0 +1,13 @@
+{
+  "name": "WhatTheFish",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements.txt",
+  "postAttachCommand": "python -m whatthefish",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "WhatTheFish app", "onAutoForward": "notify" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] }
+  }
+}
