@@ -31,8 +31,22 @@ class StoryTest(unittest.TestCase):
         self.assertEqual(len(s["pack"]["packs"]), 5)
 
         t = agent.trace(s["pack"]["packs"][0]["pack_id"])
-        self.assertEqual(t["steps"][0]["title"], "Caught by Murugan")
+        self.assertEqual(t["steps"][1]["title"], "Caught by Murugan")
         self.assertEqual(len(agent.recall(s["land"]["catch_id"])["packs"]), 5)
+
+    def test_only_certified_trips_can_sell(self):
+        self.assertTrue(agent.run_story("B1", "grouper", 10)["trip"]["certified"])
+        for scenario in ("nogps", "long", "nocatch"):
+            out = agent.run_story("B1", "grouper", 10, scenario=scenario)
+            self.assertNotIn("land", out, scenario)
+        with self.assertRaises(ValueError):
+            agent.land("B1", "grouper", 10, None)
+
+    def test_journey_starts_with_the_trip(self):
+        s = agent.run_story("B1", "grouper", 10, gps="tag")
+        t = agent.trace(s["pack"]["packs"][0]["pack_id"])
+        self.assertEqual(t["steps"][0]["title"], "Left Kottivakkam to fish")
+        self.assertIn("GPS tag", t["steps"][0]["detail"])
 
     def test_fixed_price_when_enough_fish(self):
         s = agent.run_story("B2", "seer", 10)  # 6.5 kg fillet, only Rahul wants seer

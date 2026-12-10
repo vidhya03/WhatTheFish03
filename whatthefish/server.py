@@ -131,8 +131,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/reset":
                 graph.reset()
                 return _r(200, {"ok": True})
+            if path == "/api/trip":
+                return _r(200, agent.trip(b.get("boat_id", "B1"), b.get("scenario", "ok"), b.get("gps", "phone")))
             if path == "/api/land":
-                return _r(200, agent.land(b.get("boat_id", "B1"), b.get("species", "grouper"), b.get("raw_kg", 10)))
+                return _r(200, agent.land(b.get("boat_id", "B1"), b.get("species", "grouper"), b.get("raw_kg", 10),
+                                          b.get("trip_id")))
             if path == "/api/scan":
                 return _r(200, agent.scan(b["catch_id"], b.get("image_b64"), b.get("media_type", "image/jpeg")))
             if path == "/api/match":

@@ -1,7 +1,8 @@
 // Small dependency-free force layout that draws the RelateDB graph as SVG.
 (function () {
-  const TYPE_ORDER = ["Fisherman", "Boat", "Kuppam", "Catch", "Scan", "Species", "Customer", "Pack", "Cleaner", "Courier"];
+  const TYPE_ORDER = ["Fisherman", "Boat", "Trip", "Kuppam", "Catch", "Scan", "Species", "Customer", "Pack", "Cleaner", "Courier"];
   const STYLE = {
+    Trip: { fill: "var(--amber-tint)", stroke: "var(--amber)", r: 12 },
     Catch: { fill: "var(--ice)", stroke: "var(--ink)", r: 16 },
     Customer: { fill: "var(--sea-tint)", stroke: "var(--sea)", r: 9 },
     Pack: { fill: "var(--sea)", stroke: "var(--sea)", r: 8 },

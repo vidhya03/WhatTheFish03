@@ -4,9 +4,10 @@ Each step returns its result plus the main Cypher it ran, so the demo can show
 exactly how the graph answers each question.
 """
 
+import math
 import random
 import string
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import vision
 from .graph import connect, lock, q, q1
@@ -46,17 +47,71 @@ def catch_info(catch_id):
                         s.key AS species_key, s.english AS species, s.tamil AS tamil""", {"id": catch_id})
 
 
+# ---------------------------------------------------------------- 0. trip
+# A trip is logged before the boat leaves. Its GPS track (from the fisherman's phone or a
+# boat GPS tag) certifies the boat really went fishing, so old fish can't be passed off as
+# today's catch. Only a catch from a certified trip can be landed and sold.
+
+TRIP_RULES = {"min_km": 3, "min_hours": 2, "max_hours": 18}
+TRIP_SCENARIOS = {
+    "ok": "Went fishing and brought fish",
+    "nocatch": "Went fishing, came back with no catch",
+    "nogps": "Fish offered, but no GPS trip on record",
+    "long": "Left yesterday, back after more than 18 hours",
+}
+
+TRIP_CYPHER = """MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+CREATE (b)-[:MADE]->(t:Trip {id: $id, departed_at: $dep, returned_at: $ret, gps: $gps,
+        lats: $lats, lngs: $lngs, max_km: $km, hours: $hours, certified: $ok,
+        outcome: $outcome})-[:DEPARTED_FROM]->(k)"""
+
+
+def trip(boat_id, scenario="ok", gps="phone"):
+    """Log a boat's trip with a GPS track (simulated here) and certify it."""
+    k = q1("MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam) RETURN k.name AS name, k.lat AS lat, k.lng AS lng",
+           {"boat": boat_id})
+    if scenario == "nogps":
+        return {"none": True, "kuppam": k["name"], "certified": False}
+    hours = 26.0 if scenario == "long" else 5.5
+    ret = datetime.now(timezone.utc).replace(microsecond=0)
+    dep = ret - timedelta(hours=hours)
+    km = 8.0 if scenario == "nocatch" else round(9 + random.random() * 4, 1)
+    n, lats, lngs = 14, [], []
+    for i in range(n + 1):
+        f, wob = math.sin(math.pi * i / n), math.sin(i * 1.7) * 0.6
+        lats.append(round(k["lat"] + (f * km * 0.35 + wob) / 111, 5))
+        lngs.append(round(k["lng"] + f * km / 108, 5))
+    ok = km >= TRIP_RULES["min_km"] and TRIP_RULES["min_hours"] <= hours <= TRIP_RULES["max_hours"]
+    tid = _id("TRIP")
+    fmt = lambda d: d.strftime("%Y-%m-%dT%H:%M:%SZ")
+    with lock():
+        q(TRIP_CYPHER, {"boat": boat_id, "id": tid, "dep": fmt(dep), "ret": fmt(ret), "gps": gps, "lats": lats,
+                        "lngs": lngs, "km": km, "hours": hours, "ok": ok,
+                        "outcome": "no_catch" if scenario == "nocatch" else "returned"})
+        _commit()
+    return {"trip_id": tid, "kuppam": k["name"], "gps": gps, "km": km, "hours": hours, "certified": ok,
+            "scenario": scenario, "departed_at": fmt(dep), "returned_at": fmt(ret), "lats": lats, "lngs": lngs,
+            "lat0": k["lat"], "lng0": k["lng"], "rules": TRIP_RULES, "cypher": TRIP_CYPHER}
+
+
 # ---------------------------------------------------------------- 1. land
 
-LAND_CYPHER = """MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+LAND_CYPHER = """MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam), (b)-[:MADE]->(t:Trip {id: $trip, certified: true})
 CREATE (b)-[:LANDED]->(c:Catch {id: $id, raw_kg: $kg, declared: $sp,
-                                landed_at: $at, status: 'landed'})-[:AT]->(k)"""
+                                landed_at: $at, status: 'landed'})-[:AT]->(k)
+CREATE (c)-[:FROM_TRIP]->(t)
+SET t.outcome = 'catch'"""
 
 
-def land(boat_id, declared_species, raw_kg):
+def land(boat_id, declared_species, raw_kg, trip_id):
+    t = q1("MATCH (:Boat {id: $boat})-[:MADE]->(t:Trip {id: $trip}) RETURN t.certified AS ok, t.outcome AS outcome",
+           {"boat": boat_id, "trip": trip_id or ""})
+    if not t or not t["ok"] or t["outcome"] == "no_catch":
+        raise ValueError("No certified trip for this boat: the catch can't be landed or sold.")
     with lock():
         cid = _id("CATCH")
-        q(LAND_CYPHER, {"boat": boat_id, "id": cid, "kg": float(raw_kg), "sp": declared_species, "at": _now()})
+        q(LAND_CYPHER, {"boat": boat_id, "id": cid, "kg": float(raw_kg), "sp": declared_species, "at": _now(),
+                        "trip": trip_id})
         _commit()
         info = catch_info(cid)
     return {
@@ -258,10 +313,11 @@ def pack(catch_id):
 # ---------------------------------------------------------------- trace and recall
 
 TRACE_CYPHER = """MATCH (p:Pack {id: $pack})-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat)<-[:OWNS]-(f:Fisherman),
+      (c)-[:FROM_TRIP]->(t:Trip),
       (c)-[:AT]->(k:Kuppam), (c)-[:OF_SPECIES]->(s:Species), (c)-[:HAS_SCAN]->(scan:Scan),
       (p)-[:CLEANED_BY]->(cl:Cleaner)-[:LOCATED_AT]->(ck:Kuppam), (p)-[:FOR]->(cu:Customer),
       (p)-[:SHIPPED_VIA]->(po:Courier)
-RETURN p, c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil,
+RETURN p, c, t, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil,
        scan, cl.name AS cleaner, ck.name AS cleaner_at, cu.name AS customer, cu.area AS area, po.name AS courier"""
 
 
@@ -269,12 +325,15 @@ def trace(pack_id):
     r = q1(TRACE_CYPHER, {"pack": pack_id})
     if not r:
         return None
-    p, c, s = r["p"].properties, r["c"].properties, r["scan"].properties
+    p, c, s, t = r["p"].properties, r["c"].properties, r["scan"].properties, r["t"].properties
+    gps = "the boat's GPS tag" if t["gps"] == "tag" else "the fisherman's phone GPS"
     return {
         "pack_id": pack_id,
         "species": r["species"], "tamil": r["tamil"],
         "qty_kg": p["qty_kg"], "price_per_kg": p["price_per_kg"],
         "steps": [
+            {"key": "trip", "title": f"Left {r['kuppam']} to fish",
+             "detail": f"Trip certified by {gps}: {t['max_km']} km out, {t['hours']} h at sea", "at": t["departed_at"]},
             {"key": "boat", "title": f"Caught by {r['fisherman']}", "detail": f"Boat {r['boat']}, {r['kuppam']}", "at": c["landed_at"]},
             {"key": "landed", "title": f"Landed at {r['kuppam']}", "detail": f"{c['raw_kg']} kg whole {r['species']}", "at": c["landed_at"]},
             {"key": "scan", "title": f"Freshness {s['freshness']}/100 ({s['label']})",
@@ -325,7 +384,7 @@ def graph_view(catch_id=None):
                      WHERE NOT x:Catch
                        AND NOT (x:Pack AND NOT (x)-[:CUT_FROM]->(c))
                        AND NOT (x:Scan AND NOT (c)-[:HAS_SCAN]->(x))
-                       AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT']
+                       AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT','MADE']
                      RETURN m AS a, r AS r, x AS b, startNode(r) = m AS out""", {"id": catch_id})
     else:
         rows = q("MATCH (a)-[r]->(b) RETURN a, r, b, true AS out")
@@ -342,13 +401,23 @@ def graph_view(catch_id=None):
     for n in nodes.values():
         if n["type"] == "Scan":
             n["label"] = "Freshness: " + n["label"]
+    for row in rows:
+        for side in ("a", "b"):
+            node = row[side]
+            if node.labels[0] == "Trip":
+                tp = node.properties
+                nodes[node.element_id]["label"] = f"Trip {tp['hours']} h · {tp['max_km']} km"
     return {"nodes": list(nodes.values()), "edges": edges}
 
 
 # ---------------------------------------------------------------- whole story in one call
 
-def run_story(boat_id="B1", species="grouper", raw_kg=10.0, image_b64=None, media_type="image/jpeg"):
-    out = {"land": land(boat_id, species, raw_kg)}
+def run_story(boat_id="B1", species="grouper", raw_kg=10.0, image_b64=None, media_type="image/jpeg",
+              scenario="ok", gps="phone"):
+    out = {"trip": trip(boat_id, scenario, gps)}
+    if not out["trip"]["certified"] or scenario == "nocatch":
+        return out
+    out["land"] = land(boat_id, species, raw_kg, out["trip"]["trip_id"])
     cid = out["land"]["catch_id"]
     out["scan"] = scan(cid, image_b64, media_type)
     out["match"] = match(cid)

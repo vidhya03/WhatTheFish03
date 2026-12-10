@@ -12,7 +12,8 @@ In Chennai, fish is sold from tents on the shore. Buyers don't know how old it i
 
 One catch, followed end to end:
 
-1. **Land.** A boat from Kottivakkam lands 10 kg of grouper. A `Catch` node is linked to the boat, the fisherman and the kuppam.
+0. **Trip.** Before a boat leaves, its departure is logged. The GPS track from the fisherman's phone or a boat GPS tag certifies the boat really went fishing: at least 3 km out, 2 to 18 hours at sea. A boat that comes back empty is tagged "no catch". A catch with no certified trip (or one more than 18 hours at sea) is never sold, so old fish can't be passed off as today's.
+1. **Land.** A boat from Kottivakkam lands 10 kg of grouper. A `Catch` node is linked to the boat, the fisherman, the kuppam and its certified `Trip`.
 2. **Scan.** A photo is checked by a vision model: species chosen from a fixed local list (English and Tamil names) and a freshness score with visible reasons. 95–100 is fresh and 90–94 is good; below 90 the catch is rejected and nobody is offered it.
 3. **Match.** The graph finds who asked for this fish, who bought it before and how they rated it, and who is open to trying something new, then notifies each person on their own channel (app, WhatsApp, SMS, phone call).
 4. **Yield.** Grouper loses about 60% as head and bones, so 10 kg whole becomes 4 kg of boneless fillet: 8 portions of 0.5 kg.
@@ -26,7 +27,9 @@ Every question the business asks is a walk through relationships: *who wants thi
 
 ```
 (Fisherman)-[:OWNS]->(Boat)-[:BASED_AT]->(Kuppam)
+(Boat)-[:MADE]->(Trip {departed_at, gps, lats, lngs, max_km, hours, certified, outcome})-[:DEPARTED_FROM]->(Kuppam)
 (Boat)-[:LANDED]->(Catch)-[:AT]->(Kuppam)
+(Catch)-[:FROM_TRIP]->(Trip)
 (Catch)-[:HAS_SCAN]->(Scan)-[:IDENTIFIED_AS]->(Species)
 (Catch)-[:OF_SPECIES]->(Species)
 (Customer)-[:WANTS {min_price, max_price, any_price, qty_kg}]->(Species)
@@ -122,7 +125,7 @@ The kuppams are real fishing villages on Chennai's East Coast Road: Urur Kuppam,
 ## What's next
 
 - A pilot with 10 real customers who already buy fish from us.
-- A live map of the boat heading back to shore, the cleaning step and the Porter ride.
+- Live GPS from fishermen's phones and boat tags in place of the simulated tracks, and a live map of the boat heading back to shore, the cleaning step and the Porter ride.
 - Training a local species model from fishermen's one-tap corrections.
 
 ## Author

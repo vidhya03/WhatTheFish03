@@ -93,6 +93,8 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .timeline li::after{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 4px var(--seatint)}
 .timeline li.pend::after{background:var(--card);box-shadow:inset 0 0 0 2px var(--sea)}
 .timeline .t{font-weight:700}
+.trip{position:relative;aspect-ratio:600/220;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);margin-bottom:12px}
+.trip svg{position:absolute;inset:0;width:100%;height:100%}
 .fishpic{display:block;width:100%;max-width:480px;max-height:320px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:10px 0 4px;background:var(--bg)}
 .clip{margin:6px 0 4px}
 .clip summary{cursor:pointer;font:700 13px/18px var(--sans);color:var(--sea)}
@@ -121,9 +123,16 @@ footer a{color:var(--sea);font-weight:700}
 
   <section id="main">
     <section class="card cur" id="start">
-      <div class="head"><span class="no">1</span><h2>A boat lands its catch</h2></div>
+      <div class="head"><span class="no">1</span><h2>A boat goes out fishing</h2></div>
       <div class="fields">
         <label class="field full"><span class="label">Boat</span><select id="boat"></select></label>
+        <label class="field full"><span class="label">Today's trip</span><select id="trip">
+          <option value="ok">Went fishing and brought fish</option>
+          <option value="nocatch">Went fishing, came back with no catch</option>
+          <option value="nogps">Fish offered, but no GPS trip on record</option>
+          <option value="long">Left yesterday, back after more than 18 hours</option></select>
+          <span class="small">Before a boat leaves, its departure is logged with GPS. Only a catch from a certified trip is sold, so old fish can't be passed off as today's.</span></label>
+        <label class="field"><span class="label">GPS from</span><select id="gps"><option value="phone">Fisherman's phone</option><option value="tag">Boat GPS tag</option></select></label>
         <label class="field"><span class="label">Fish (declared)</span><select id="species"></select></label>
         <label class="field"><span class="label">Whole weight (kg)</span><input id="kg" type="number" min="1" max="200" step="0.5" value="10" inputmode="decimal"></label>
         <label class="field full" id="photoWrap" hidden><span class="label">Photo of the fish (optional)</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
@@ -133,7 +142,7 @@ footer a{color:var(--sea);font-weight:700}
           <span class="small">We sell only fish scoring 90 or more: 95–100 is fresh, 90–94 is good. Try below 90 to see a catch get rejected.</span></label>
       </div>
       <div class="btns">
-        <button class="btn" id="go" disabled>Land the catch</button>
+        <button class="btn" id="go" disabled>Track the trip</button>
         <button class="btn alt" id="play" disabled>Play the whole story</button>
       </div>
       <p class="err" id="err" hidden></p>
@@ -208,12 +217,36 @@ const catchInfo = (id) => q1(`MATCH (b:Boat)-[:LANDED]->(c:Catch {id: $id}), (b)
 OPTIONAL MATCH (c)-[:OF_SPECIES]->(s:Species)
 RETURN c AS c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil`, { id });
 
-const LAND = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+// A trip is logged before the boat leaves; its GPS track certifies the boat really went fishing.
+const TRIP_RULES = { minKm: 3, minHours: 2, maxHours: 18 };
+const TRIP = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+CREATE (b)-[:MADE]->(t:Trip {id: $id, departed_at: $dep, returned_at: $ret, gps: $gps,
+        lats: $lats, lngs: $lngs, max_km: $km, hours: $hours, certified: $ok,
+        outcome: $outcome})-[:DEPARTED_FROM]->(k)`;
+function trip(boat, scenario, gps) {
+  const k = q1("MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam) RETURN k.name AS name, k.lat AS lat, k.lng AS lng", { boat });
+  if (scenario === "nogps") return { kuppam: k.name, none: true };
+  const hours = scenario === "long" ? 26 : 5.5, ret = new Date(), dep = new Date(ret - hours * 3600e3);
+  const km = scenario === "nocatch" ? 8 : 9 + Math.round(Math.random() * 40) / 10, n = 14, lats = [], lngs = [];
+  for (let i = 0; i <= n; i++) {
+    const f = Math.sin((Math.PI * i) / n), wob = Math.sin(i * 1.7) * 0.6;
+    lats.push(+(k.lat + (f * km * 0.35 + wob) / 111).toFixed(5));
+    lngs.push(+(k.lng + (f * km) / 108).toFixed(5));
+  }
+  const ok = km >= TRIP_RULES.minKm && hours >= TRIP_RULES.minHours && hours <= TRIP_RULES.maxHours;
+  const id = rid("TRIP");
+  q(TRIP, { boat, id, dep: dep.toISOString().slice(0, 19) + "Z", ret: ret.toISOString().slice(0, 19) + "Z", gps, lats, lngs, km, hours, ok, outcome: scenario === "nocatch" ? "no_catch" : "returned" });
+  return { id, kuppam: k.name, gps, km, hours, ok, dep, ret, lats, lngs, lat0: k.lat, lng0: k.lng, cypher: TRIP };
+}
+
+const LAND = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam), (b)-[:MADE]->(t:Trip {id: $trip})
 CREATE (b)-[:LANDED]->(c:Catch {id: $id, raw_kg: $kg, declared: $sp,
-                                landed_at: $at, status: 'landed'})-[:AT]->(k)`;
-function land(boat, sp, rawKg) {
+                                landed_at: $at, status: 'landed'})-[:AT]->(k)
+CREATE (c)-[:FROM_TRIP]->(t)
+SET t.outcome = 'catch'`;
+function land(boat, sp, rawKg, tripId) {
   const id = rid("CATCH");
-  q(LAND, { boat, id, kg: rawKg, sp, at: now() });
+  q(LAND, { boat, id, kg: rawKg, sp, at: now(), trip: tripId });
   const i = catchInfo(id);
   return { catch_id: id, boat: i.boat, fisherman: i.fisherman, kuppam: i.kuppam, raw_kg: rawKg, cypher: LAND };
 }
@@ -307,10 +340,11 @@ function pack(catchId) {
 }
 
 const TRACE = `MATCH (p:Pack {id: $pack})-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat)<-[:OWNS]-(f:Fisherman),
+      (c)-[:FROM_TRIP]->(t:Trip),
       (c)-[:AT]->(k:Kuppam), (c)-[:OF_SPECIES]->(s:Species), (c)-[:HAS_SCAN]->(scan:Scan),
       (p)-[:CLEANED_BY]->(cl:Cleaner)-[:LOCATED_AT]->(ck:Kuppam), (p)-[:FOR]->(cu:Customer),
       (p)-[:SHIPPED_VIA]->(po:Courier)
-RETURN p, c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil,
+RETURN p, c, t, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil,
        scan, cl.name AS cleaner, cu.name AS customer, cu.area AS area, po.name AS courier`;
 const RECALL = `MATCH (c:Catch {id: $catch})<-[:CUT_FROM]-(p:Pack)-[:FOR]->(cu:Customer)
 RETURN p.id AS pack_id, cu.name AS customer, cu.channel AS channel, p.qty_kg AS qty_kg`;
@@ -318,11 +352,11 @@ RETURN p.id AS pack_id, cu.name AS customer, cu.channel AS channel, p.qty_kg AS 
 function graphView(catchId) {
   const nodes = new Map(), edges = [], seen = new Set();
   const lab = { Species: "english", Catch: "id", Pack: "id", Scan: "label" };
-  const add = (n) => { if (!nodes.has(n.id)) { const t = n.labels[0], p = n.properties; nodes.set(n.id, { id: n.id, type: t, label: t === "Scan" ? "Freshness " + p.freshness : String(p[lab[t] || "name"] ?? p.name ?? p.id) }); } };
+  const add = (n) => { if (!nodes.has(n.id)) { const t = n.labels[0], p = n.properties; nodes.set(n.id, { id: n.id, type: t, label: t === "Scan" ? "Freshness " + p.freshness : t === "Trip" ? `Trip ${p.hours} h · ${p.max_km} km` : String(p[lab[t] || "name"] ?? p.name ?? p.id) }); } };
   const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) RETURN c AS a, r AS r, m AS b", { id: catchId })
     .concat(q(`MATCH (c:Catch {id: $id})-[]-(m)-[r]-(x)
 WHERE NOT x:Catch AND NOT (x:Pack AND NOT (x)-[:CUT_FROM]->(c)) AND NOT (x:Scan AND NOT (c)-[:HAS_SCAN]->(x))
-  AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT']
+  AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT','MADE']
 RETURN m AS a, r AS r, x AS b`, { id: catchId }));
   for (const { a, r, b } of rows) {
     add(a); add(b);
@@ -370,15 +404,57 @@ function card(no, title, right, body, next) {
   return el;
 }
 
+const hhmm = (d) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+function tripMap(t) {
+  // coast on the left, sea to the east; the track runs out to the fishing grounds and back
+  const W = 600, H = 220, pad = 30, xs = t.lngs.map((g) => (g - t.lng0) * 108), ys = t.lats.map((a) => (a - t.lat0) * 111);
+  const sx = (W - 2 * pad - 80) / Math.max(...xs, 1), mid = (Math.max(...ys) + Math.min(...ys)) / 2, x = (v) => 80 + v * sx, y = (v) => H / 2 - (v - mid) * sx;
+  const pts = xs.map((v, i) => `${x(v).toFixed(1)},${y(ys[i]).toFixed(1)}`).join(" ");
+  const far = xs.indexOf(Math.max(...xs));
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="GPS track of the boat's trip">
+    <rect x="0" y="0" width="70" height="${H}" fill="var(--ambertint)"/><path d="M70 0 Q78 ${H / 2} 70 ${H}" fill="none" stroke="var(--line)" stroke-width="2"/>
+    <text x="10" y="20" font-size="12" fill="var(--muted)" font-family="var(--sans)">Shore</text>
+    <text x="${W - 10}" y="${H - 10}" font-size="12" fill="var(--muted)" font-family="var(--sans)" text-anchor="end">Bay of Bengal</text>
+    <polyline points="${pts}" fill="none" stroke="var(--sea)" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/>
+    ${xs.map((v, i) => `<circle cx="${x(v).toFixed(1)}" cy="${y(ys[i]).toFixed(1)}" r="3" fill="var(--sea)"/>`).join("")}
+    <circle cx="${x(0)}" cy="${y(0)}" r="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="${x(0) + 10}" y="${y(0) + 22}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)">${esc(t.kuppam)}</text>
+    <text x="${x(xs[far])}" y="${y(ys[far]) - 12}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)" text-anchor="middle">${t.km} km out</text></svg>`;
+}
+
 const steps = [
   async () => {
-    const r = land($("#boat").value, $("#species").value, Math.max(1, Number($("#kg").value) || 10));
+    const scenario = $("#trip").value, t = trip($("#boat").value, scenario, $("#gps").value);
+    const gpsName = $("#gps").value === "tag" ? "Boat GPS tag" : "Fisherman's phone";
+    if (t.none) {
+      card(2, "No certified trip", `<span class="badge rejected">Not certified</span>`,
+        `<p>This boat has no GPS trip on record from ${esc(t.kuppam)} today.</p>
+         <p class="small">A catch without a certified trip could be old fish bought elsewhere and passed off as today's, so it is not offered to anyone.</p>`, null);
+      return;
+    }
+    st.tripId = t.id;
+    const stats = `<div class="stats"><div class="stat"><div class="label">Left</div><div class="v">${hhmm(t.dep)}</div></div>
+       <div class="stat"><div class="label">At sea</div><div class="v">${t.hours} h</div></div>
+       <div class="stat"><div class="label">Furthest out</div><div class="v">${t.km} km</div></div></div>
+       <p class="small">GPS from: ${gpsName}. Certified when the boat went at least ${TRIP_RULES.minKm} km out and was at sea ${TRIP_RULES.minHours}–${TRIP_RULES.maxHours} hours.</p>${cy(t.cypher)}`;
+    if (scenario === "nocatch") {
+      card(2, "Back with no catch", `<span class="badge neutral">Tagged: no catch</span>`, `<div class="trip">${tripMap(t)}</div>${stats}<p class="small">The trip is on record, so there's nothing to sell from this boat today.</p>`, null);
+      return;
+    }
+    if (!t.ok) {
+      card(2, "Trip not certified", `<span class="badge rejected">Not certified</span>`, `<div class="trip">${tripMap(t)}</div>${stats}<p class="small"><span class="err">${t.hours} hours at sea is longer than ${TRIP_RULES.maxHours}: some of this fish may be more than a day old, so it is not offered.</span></p>`, null);
+      return;
+    }
+    card(2, `Trip certified from ${esc(t.kuppam)}`, `<span class="badge fresh">Certified</span>`, `<div class="trip">${tripMap(t)}</div>${stats}`, "Land the catch");
+  },
+  async () => {
+    const r = land($("#boat").value, $("#species").value, Math.max(1, Number($("#kg").value) || 10), st.tripId);
     st.catchId = r.catch_id;
-    card(2, `Landed at ${esc(r.kuppam)}`, `<span class="code">${r.catch_id}</span>`,
+    card(3, `Landed at ${esc(r.kuppam)}`, `<span class="code">${r.catch_id}</span>`,
       `<div class="stats"><div class="stat"><div class="label">Boat</div><div class="v">${esc(r.boat)}</div></div>
        <div class="stat"><div class="label">Fisherman</div><div class="v">${esc(r.fisherman)}</div></div>
        <div class="stat"><div class="label">Whole</div><div class="v">${kg(r.raw_kg)}</div></div></div>
-       <p class="small">A new Catch node is linked to the boat and the kuppam where it landed.</p>${cy(r.cypher)}`, "Check freshness");
+       <p class="small">A new Catch node is linked to the boat, the certified trip and the kuppam where it landed.</p>${cy(r.cypher)}`, "Check freshness");
   },
   async () => {
     const declared = catchInfo(st.catchId).c.properties.declared;
@@ -386,13 +462,13 @@ const steps = [
     if (file) photos[st.catchId] = URL.createObjectURL(file);
     let r, note = "";
     if (file && sample) {
-      const holder = card(3, "Freshness check", "", `<p class="small">Checking the photo…</p>`, null);
+      const holder = card(4, "Freshness check", "", `<p class="small">Checking the photo…</p>`, null);
       try { r = await aiScan(file, declared); } catch (e) { note = "The photo check didn't run, so the slider score was used."; r = demoScan(declared, Number($("#fr").value)); }
       holder.remove();
     } else r = demoScan(declared, Number($("#fr").value));
     const s = scanSave(st.catchId, r);
     const cls = s.label.replace(" ", "-");
-    card(3, "Freshness check", `<span class="chip">${s.mode === "ai" ? "AI photo check" : "Slider score"}</span>`,
+    card(4, "Freshness check", `<span class="chip">${s.mode === "ai" ? "AI photo check" : "Slider score"}</span>`,
       `<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${s.freshness}<span class="small">/100</span></div>
        <div><span class="badge ${cls}">${esc(s.label)}</span><div class="num" style="margin-top:6px">${esc(s.species)} · ${esc(s.tamil)}</div>
        <div class="small">Confidence ${Math.round(s.confidence * 100)}%</div></div></div>
@@ -404,11 +480,11 @@ const steps = [
   async () => {
     const r = match(st.catchId);
     const rows = r.offers.map((o) => `<li><span class="num">${esc(o.name)}</span><span class="r"><span class="chip">${esc(o.channel)}</span></span><span class="sub small">${esc(o.area)} · ${esc(o.reason)}</span></li>`).join("");
-    card(4, `${r.offers.length} customers notified`, "", r.offers.length ? `<ul class="rows">${rows}</ul><p class="small">The graph finds who asked for this fish, who bought it before, and who is open to something new, then uses each person's own channel.</p>${cy(r.cypher)}` : `<p>Nobody is waiting for this fish today.</p>${cy(r.cypher)}`, r.offers.length ? "Work out the fillet yield" : null);
+    card(5, `${r.offers.length} customers notified`, "", r.offers.length ? `<ul class="rows">${rows}</ul><p class="small">The graph finds who asked for this fish, who bought it before, and who is open to something new, then uses each person's own channel.</p>${cy(r.cypher)}` : `<p>Nobody is waiting for this fish today.</p>${cy(r.cypher)}`, r.offers.length ? "Work out the fillet yield" : null);
   },
   async () => {
     const r = computeYield(st.catchId), keep = Math.round((1 - r.wastage) * 100);
-    card(5, "Fillet yield", "",
+    card(6, "Fillet yield", "",
       `<div class="bar"><div class="keep" style="width:${keep}%">${kg(r.fillet_kg)} fillet</div><div class="lose" style="width:${100 - keep}%">${100 - keep}% head, bones</div></div>
        <div class="stats"><div class="stat"><div class="label">Portions</div><div class="v">${r.portions} × ${PORTION} kg</div></div>
        <div class="stat"><div class="label">Asked for</div><div class="v">${kg(r.demand_kg)}</div></div>
@@ -419,18 +495,18 @@ const steps = [
     const r = allocate(st.catchId);
     const win = r.winners.map((w) => `<li><span class="num">${esc(w.name)}${w.any_price ? ' <span class="chip">any price</span>' : ""}</span><span class="r num">${kg(w.qty_kg)} · ${rupee(w.price)}/kg</span></li>`).join("");
     const lose = r.losers.map((l) => `<li class="dim"><span>${esc(l.name)}</span><span class="r small">Waitlisted for the next catch</span></li>`).join("");
-    card(6, r.mode === "auction" ? "Auction" : "Fixed price", `<span class="badge ${r.mode}">${r.mode === "auction" ? "High demand" : "Normal demand"}</span>`,
+    card(7, r.mode === "auction" ? "Auction" : "Fixed price", `<span class="badge ${r.mode}">${r.mode === "auction" ? "High demand" : "Normal demand"}</span>`,
       `<p class="small">${esc(r.rule)}</p><ul class="rows">${win}${lose}</ul>${cy(r.cypher)}`, "Clean, pack and print QR codes");
   },
   async () => {
     const r = pack(st.catchId);
-    const el = card(7, `${r.packs.length} packs ready`, `<span class="small">Neelankarai → Porter</span>`,
+    const el = card(8, `${r.packs.length} packs ready`, `<span class="small">Neelankarai → Porter</span>`,
       `<p class="small">Each boneless pack gets a QR code. Tap a pack to see its journey.</p><div class="packs">${r.packs.map((p) => `<button class="pack" data-p="${esc(p.pack_id)}"><div class="wm">WhatThe<b>Fish</b></div><div class="qr">${qrSvg(p.pack_id)}</div><div class="num">${esc(p.customer)} · ${kg(p.qty_kg)}</div><div class="code">${esc(p.pack_id)}</div></button>`).join("")}</div>${cy(r.cypher)}`, "Show the graph");
     el.querySelectorAll(".pack").forEach((b) => (b.onclick = () => showJourney(b.dataset.p)));
   },
   async () => {
     const g = graphView(st.catchId);
-    const el = card(8, "One connected graph", "", `<div class="fig" id="gbox"></div><div class="legend" id="leg"></div><p class="small">${g.nodes.length} nodes and ${g.edges.length} relationships for this one catch, in RelateDB running in your browser.</p>
+    const el = card(9, "One connected graph", "", `<div class="fig" id="gbox"></div><div class="legend" id="leg"></div><p class="small">${g.nodes.length} nodes and ${g.edges.length} relationships for this one catch, in RelateDB running in your browser.</p>
       <div class="btns"><button class="btn alt" id="recall">If this catch goes bad: recall</button><button class="btn" id="again">Land another catch</button></div><div id="rout"></div>`, null);
     drawGraph($("#gbox", el), $("#leg", el), g);
     $("#recall", el).onclick = () => {
@@ -448,7 +524,7 @@ async function run() {
 function start(play) {
   clearTimeout(st.timer);
   $("#steps").innerHTML = "";
-  st = { catchId: null, step: 0, playing: play, timer: null };
+  st = { catchId: null, tripId: null, step: 0, playing: play, timer: null };
   run();
 }
 
@@ -471,9 +547,10 @@ function fishMedia(catchId, species) {
 function showJourney(id) {
   const r = q1(TRACE, { pack: id });
   if (!r) return;
-  const p = r.p.properties, c = r.c.properties, s = r.scan.properties;
+  const p = r.p.properties, c = r.c.properties, s = r.scan.properties, t = r.t.properties;
   const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "On its way");
   const stepsJ = [
+    [`Left ${r.kuppam} to fish`, `Trip certified by ${t.gps === "tag" ? "the boat's GPS tag" : "the fisherman's phone GPS"}: ${t.max_km} km out, ${t.hours} h at sea`, t.departed_at],
     [`Caught by ${r.fisherman}`, `Boat ${r.boat}, ${r.kuppam}`, c.landed_at],
     [`Landed at ${r.kuppam}`, `${c.raw_kg} kg whole ${r.species}`, c.landed_at],
     [`Freshness ${s.freshness}/100 (${s.label})`, (s.mode === "ai" ? "AI photo check: " : "Slider score: ") + (s.reasons || []).join("; "), s.at],
@@ -487,14 +564,14 @@ function showJourney(id) {
     <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(p.price_per_kg)}/kg</div>
     <div style="margin-top:12px"><span class="badge ${esc(s.label).replace(" ", "-")}">Freshness ${s.freshness}/100 · ${esc(s.label)}</span></div>
     <div class="code" style="margin-top:12px">${esc(id)}</div></section>
-    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 0 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
+    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 1 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
     <section class="card"><h2>Our promise</h2><p class="small">If it doesn't feel fresh, tell us. No-questions refund, or your next fish is free.</p></section>`;
   $("#main").hidden = true; j.hidden = false; window.scrollTo(0, 0);
   $("#back").onclick = () => { j.hidden = true; $("#main").hidden = false; $(`[data-p="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); };
 }
 
 // ---------------------------------------------------------------- graph drawing
-const STYLE = { Catch: ["var(--ice)", "var(--ink)", 16], Customer: ["var(--seatint)", "var(--sea)", 9], Pack: ["var(--sea)", "var(--sea)", 8], Scan: ["var(--seatint)", "var(--sea)", 11], Species: ["var(--card)", "var(--sea)", 11], _: ["var(--card)", "var(--muted)", 10] };
+const STYLE = { Trip: ["var(--ambertint)", "var(--amber)", 12], Catch: ["var(--ice)", "var(--ink)", 16], Customer: ["var(--seatint)", "var(--sea)", 9], Pack: ["var(--sea)", "var(--sea)", 8], Scan: ["var(--seatint)", "var(--sea)", 11], Species: ["var(--card)", "var(--sea)", 11], _: ["var(--card)", "var(--muted)", 10] };
 function drawGraph(box, leg, g) {
   const ro = new ResizeObserver(() => {
     const W = box.clientWidth, H = box.clientHeight;
@@ -526,7 +603,7 @@ function drawGraph(box, leg, g) {
     box.innerHTML = s + "</svg>";
   });
   ro.observe(box);
-  const order = ["Fisherman", "Boat", "Kuppam", "Catch", "Scan", "Species", "Customer", "Pack", "Cleaner", "Courier"];
+  const order = ["Fisherman", "Boat", "Trip", "Kuppam", "Catch", "Scan", "Species", "Customer", "Pack", "Cleaner", "Courier"];
   leg.innerHTML = [...new Set(g.nodes.map((n) => n.type))].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((t) => { const [f, k] = STYLE[t] || STYLE._; return `<span><i style="background:${f};border-color:${k}"></i>${t}</span>`; }).join("");
 }
 
@@ -535,6 +612,7 @@ const PRESETS = [
   ["Who wants grouper?", "MATCH (c:Customer)-[w:WANTS]->(s:Species {key: 'grouper'})\nRETURN c.name AS customer, w.max_price AS max_price, w.any_price AS any_price, w.qty_kg AS kg\nORDER BY max_price DESC"],
   ["Boats and kuppams", "MATCH (f:Fisherman)-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam)\nRETURN f.name AS fisherman, b.name AS boat, k.name AS kuppam"],
   ["Every pack's story", "MATCH (p:Pack)-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat), (p)-[:FOR]->(cu:Customer)\nRETURN p.id AS pack, cu.name AS customer, b.name AS boat, c.id AS catch"],
+  ["Certified trips", "MATCH (b:Boat)-[:MADE]->(t:Trip)\nOPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t)\nRETURN b.name AS boat, t.hours AS hours_at_sea, t.max_km AS km_out, t.certified AS certified, t.outcome AS outcome, c.id AS catch"],
   ["Catches today", "MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species)\nRETURN c.id AS catch, b.name AS boat, s.english AS fish, c.raw_kg AS kg, c.status AS status"],
   ["Count everything", "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS count ORDER BY count DESC"],
 ];
