@@ -93,7 +93,10 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .timeline li::after{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 4px var(--seatint)}
 .timeline li.pend::after{background:var(--card);box-shadow:inset 0 0 0 2px var(--sea)}
 .timeline .t{font-weight:700}
-.fishpic{display:block;width:100%;max-width:420px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:10px 0 4px;background:var(--bg)}
+.fishpic{display:block;width:100%;max-width:480px;max-height:320px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:10px 0 4px;background:var(--bg)}
+.clip{margin:6px 0 4px}
+.clip summary{cursor:pointer;font:700 13px/18px var(--sans);color:var(--sea)}
+.clip video{display:block;width:100%;max-width:260px;border-radius:12px;margin-top:8px;background:#000}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font-size:13px;width:100%}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -456,6 +459,15 @@ function qrSvg(text) {
   return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code for ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0B2530"/></svg>`;
 }
 
+// the fisherman's own photo of this catch, else the sample grouper photo and video for a grouper catch
+function fishMedia(catchId, species) {
+  const own = photos[catchId], sample = species === "Grouper";
+  if (!own && !sample) return "";
+  let h = `<img class="fishpic" src="${own || "./fish.jpg"}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
+  if (sample) h += `<details class="clip"><summary>Watch this grouper at the kuppam (22 s)</summary><video src="./catch.mp4" poster="./catch-poster.jpg" controls muted playsinline loop preload="none"></video></details>`;
+  return h;
+}
+
 function showJourney(id) {
   const r = q1(TRACE, { pack: id });
   if (!r) return;
@@ -475,7 +487,7 @@ function showJourney(id) {
     <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(p.price_per_kg)}/kg</div>
     <div style="margin-top:12px"><span class="badge ${esc(s.label).replace(" ", "-")}">Freshness ${s.freshness}/100 · ${esc(s.label)}</span></div>
     <div class="code" style="margin-top:12px">${esc(id)}</div></section>
-    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 0 ? `<img class="fishpic" src="${photos[c.id] || "./fish.jpg"}" alt="The ${esc(r.species)} from this catch" onerror="this.remove()">` : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
+    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 0 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
     <section class="card"><h2>Our promise</h2><p class="small">If it doesn't feel fresh, tell us. No-questions refund, or your next fish is free.</p></section>`;
   $("#main").hidden = true; j.hidden = false; window.scrollTo(0, 0);
   $("#back").onclick = () => { j.hidden = true; $("#main").hidden = false; $(`[data-p="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); };
