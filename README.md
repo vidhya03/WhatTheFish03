@@ -35,6 +35,8 @@ Every question the business asks is a walk through relationships: *who wants thi
 (Customer)-[:WANTS {min_price, max_price, any_price, qty_kg}]->(Species)
 (Customer)-[:BOUGHT {times, rating}]->(Species)
 (Catch)-[:OFFERED_TO {channel, reason}]->(Customer)
+(Catch)-[:NOTIFY {channel, step, due_at, status}]->(Customer)
+(Customer)-[:BID {qty_kg, max_price, any_price, auto}]->(Catch)
 (Customer)-[:WON {price_per_kg, qty_kg, rank}]->(Catch)
 (Customer)-[:WAITLISTED]->(Catch)
 (Pack)-[:CUT_FROM]->(Catch)
@@ -72,7 +74,7 @@ python3 -m http.server 8000 -d web
 Then open http://localhost:8000. The browser version is the app seen from three sides:
 
 - **Fisherman**: logs in (his boat and kuppam come with his account), taps *Going fishing* to start a GPS-tracked trip, then *Back at shore*, and either tags *No catch* or posts the catch with a photo and weight. Selling fish without a certified trip is blocked.
-- **Customer**: logs in with her saved preferences (fish, quantity, up-to price, "price doesn't matter", open to new fish, notify channel). Matching catch shows up as *Fresh catch for you* and is ordered automatically from her range; she can order other fish with a tap, edit her preferences, and open her pack's QR journey.
+- **Customer**: logs in with her saved preferences (fish, quantity, up-to price, "price doesn't matter", open to new fish, and how to be told: App, WhatsApp, SMS, Phone call). Tick several and notifications go out in that order, 10 minutes apart, until she opens it. Matching catch shows up as *Fresh catch for you* and is ordered automatically from her range; she can order other fish with a tap, edit her preferences, and open her pack's QR journey.
 - **Operator**: sees boats and catches, closes orders, and the fish is cleaned and packed. It's a fixed price when there's enough fish, and an auction only when orders exceed the fillet available. Recall and the graph are one tap away.
 - **Whole story**: the scripted end-to-end run used for the demo video.
 

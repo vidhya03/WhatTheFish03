@@ -100,6 +100,14 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .thumb{width:96px;height:96px;border-radius:12px;object-fit:cover;background:var(--ice);display:grid;place-items:center;font:800 26px/1 var(--sans);color:var(--sea)}
 .offer .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .offer .btns{margin-top:8px}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px}
+.trail .step{display:inline-flex;flex-direction:column;padding:4px 10px;border-radius:10px;border:1px solid var(--line);font:700 12px/16px var(--sans);color:var(--ink)}
+.trail .step small{font-weight:500;color:var(--muted)}
+.trail .sent{background:var(--seatint);border-color:transparent;color:var(--sea)}
+.trail .stopped{opacity:.55}
+.trail .arrow{color:var(--muted);font-size:12px}
+.chs{display:flex;flex-wrap:wrap;gap:8px 18px}
+.chs label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
 .mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--seatint);color:var(--sea);font:700 14px/20px var(--sans);margin-top:8px}
 .mine .link{padding:0;color:var(--sea);text-decoration:underline}
 .pref{display:grid;grid-template-columns:auto minmax(0,1fr) 92px 104px;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -228,6 +236,7 @@ const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", m
 const rid = (p) => p + "-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 const GATE = 90, PORTION = 0.5; // below 90 is not advisable to sell
 const TRIP_RULES = { minKm: 3, minHours: 2, maxHours: 18 };
+const CHANNELS = ["App", "WhatsApp", "SMS", "Phone call"], STEP_MIN = 10; // notify in this order, 10 minutes apart, until the customer opens it
 const SIM_HOURS = 5.5; // demo: a trip that is too short to be real is fast-forwarded to this
 
 // ---------------------------------------------------------------- sample data
@@ -256,8 +265,10 @@ function seed() {
     q("MATCH (k:Kuppam {name: $kup}) CREATE (f:Fisherman {id: $fid, name: $fname})-[:OWNS]->(b:Boat {id: $bid, name: $bname})-[:BASED_AT]->(k)", { fid, fname, bid, bname, kup });
   q("MATCH (k:Kuppam {name: 'Neelankarai'}) CREATE (:Cleaner {id: 'CL1', name: 'Neelankarai cleaning unit'})-[:LOCATED_AT]->(k)");
   q("CREATE (:Courier {name: 'Porter'})");
-  for (const [id, name, area, channel, open, tq, since] of CUSTOMERS)
-    q("CREATE (:Customer {id: $id, name: $name, area: $area, channel: $channel, open_to_try: $open, try_qty: $tq, since: $since})", { id, name, area, channel, open, tq, since });
+  for (const [id, name, area, ch, open, tq, since] of CUSTOMERS) {
+    const channels = id === "C11" ? CHANNELS : [ch];
+    q("CREATE (:Customer {id: $id, name: $name, area: $area, channels: $channels, channel: $channel, open_to_try: $open, try_qty: $tq, since: $since})", { id, name, area, channels, channel: channels.join(" → "), open, tq, since });
+  }
   for (const [cid, sp, lo, hi, anyp, qty] of WANTS)
     q("MATCH (c:Customer {id: $cid}), (s:Species {key: $sp}) CREATE (c)-[:WANTS {min_price: $lo, max_price: $hi, any_price: $anyp, qty_kg: $qty}]->(s)", { cid, sp, lo, hi, anyp, qty });
   for (const [cid, sp, t, r] of BOUGHT)
@@ -343,7 +354,7 @@ OPTIONAL MATCH (cu)-[w:WANTS]->(s)
 OPTIONAL MATCH (cu)-[b:BOUGHT]->(s)
 WITH c, s, cu, w, b
 WHERE w IS NOT NULL OR cu.open_to_try = true
-RETURN cu.id AS id, cu.name AS name, cu.area AS area, cu.channel AS channel,
+RETURN cu.id AS id, cu.name AS name, cu.area AS area, cu.channel AS channel, cu.channels AS channels,
        w IS NOT NULL AS wants, w.any_price AS any_price, w.max_price AS max_price,
        coalesce(w.qty_kg, cu.try_qty) AS qty_kg, b.times AS bought_times, b.rating AS rating,
        s.base_price AS base`;
@@ -353,12 +364,38 @@ SET b.qty_kg = $qty, b.max_price = $max, b.any_price = $anyp, b.auto = $auto, b.
 function placeBid(cu, catchId, qty, max, anyp, auto) { q(BID, { catch: catchId, cu, qty, max, anyp, auto, at: now() }); }
 const cancelBid = (cu, catchId) => q("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $catch}) DELETE b", { cu, catch: catchId });
 
+// Notifications run as their own workflow: the first channel the customer ticked goes out at once,
+// the next one 10 minutes later if she hasn't opened it, and so on, ending with a phone call.
+const NOTIFY = `MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu})
+CREATE (c)-[:NOTIFY {channel: $ch, step: $step, due_at: $due, status: $status}]->(cu)`;
+function notifyPlan(catchId, cu, channels) {
+  const list = CHANNELS.filter((c) => channels.includes(c));
+  list.forEach((ch, i) => q(NOTIFY, { catch: catchId, cu, ch, step: i + 1, due: iso(new Date(Date.now() + i * STEP_MIN * 60e3)), status: i === 0 ? "sent" : "scheduled" }));
+}
+const trail = (catchId, cu) => q("MATCH (:Catch {id: $c})-[n:NOTIFY]->(:Customer {id: $cu}) RETURN n.channel AS ch, n.step AS step, n.due_at AS due, n.status AS status ORDER BY n.step", { c: catchId, cu });
+function markSeen(catchId, cu) {
+  q("MATCH (:Catch {id: $c})-[n:NOTIFY]->(:Customer {id: $cu}) WHERE n.status = 'scheduled' SET n.status = 'stopped'", { c: catchId, cu });
+}
+function advanceNotify(catchId) {
+  // the next scheduled step for every customer who hasn't opened it yet
+  const next = q(`MATCH (:Catch {id: $c})-[n:NOTIFY]->(cu:Customer) WHERE n.status = 'scheduled'
+RETURN cu.id AS cu, min(n.step) AS step`, { c: catchId });
+  for (const r of next) q("MATCH (:Catch {id: $c})-[n:NOTIFY {step: $step}]->(:Customer {id: $cu}) SET n.status = 'sent'", { c: catchId, cu: r.cu, step: r.step });
+  return next.length;
+}
+const hhmm = (t) => new Date(t).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+function trailHtml(rows) {
+  if (!rows.length) return "";
+  return `<div class="trail">${rows.map((n) => `<span class="step ${n.status}">${n.status === "sent" ? "✓ " : ""}${esc(n.ch)}<small>${n.status === "sent" ? "sent " + hhmm(n.due) : n.status === "scheduled" ? "at " + hhmm(n.due) + " if not opened" : "stopped: opened"}</small></span>`).join('<span class="arrow">→</span>')}</div>`;
+}
+
 function offer(catchId, { acceptOpen = false } = {}) {
   const info = catchInfo(catchId);
   const offers = q(MATCH, { catch: catchId }).map((r) => {
     let reason = r.wants ? "Asked for " + info.species + (r.any_price ? ", price doesn't matter" : ", up to " + rupee(r.max_price) + "/kg") : "Open to trying new boneless fish";
     if (r.bought_times) reason += `; bought it ${r.bought_times}x before, rated ${r.rating}/5`;
     q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) MERGE (c)-[o:OFFERED_TO]->(cu) SET o.channel = $ch, o.reason = $reason, o.at = $at", { catch: catchId, cu: r.id, ch: r.channel, reason, at: now() });
+    notifyPlan(catchId, r.id, r.channels || [r.channel]);
     if (r.wants) placeBid(r.id, catchId, r.qty_kg, r.any_price ? 0 : r.max_price, !!r.any_price, true);
     else if (acceptOpen) placeBid(r.id, catchId, r.qty_kg, r.base, false, false);
     return { ...r, reason };
@@ -433,7 +470,7 @@ function graphView(catchId) {
   const nodes = new Map(), edges = [], seen = new Set();
   const lab = { Species: "english", Catch: "id", Pack: "id", Scan: "label" };
   const add = (n) => { if (!nodes.has(n.id)) { const t = n.labels[0], p = n.properties; nodes.set(n.id, { id: n.id, type: t, label: t === "Scan" ? "Freshness " + p.freshness : t === "Trip" ? `Trip ${p.hours} h · ${p.max_km} km` : String(p[lab[t] || "name"] ?? p.name ?? p.id) }); } };
-  const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) WHERE type(r) <> 'BID' RETURN c AS a, r AS r, m AS b", { id: catchId })
+  const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) WHERE NOT type(r) IN ['BID', 'NOTIFY'] RETURN c AS a, r AS r, m AS b", { id: catchId })
     .concat(q(`MATCH (c:Catch {id: $id})-[]-(m)-[r]-(x)
 WHERE NOT x:Catch AND NOT (x:Pack AND NOT (x)-[:CUT_FROM]->(c)) AND NOT (x:Scan AND NOT (c)-[:HAS_SCAN]->(x))
   AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT','MADE']
@@ -647,7 +684,7 @@ function offerItem(c, cu) {
   else action = `<div class="btns"><button class="btn sm" data-order="${esc(c.id)}" data-qty="0.5">Order 0.5 kg</button><button class="btn sm alt" data-order="${esc(c.id)}" data-qty="1">Order 1 kg</button></div>`;
   return `<div class="offer">${fishThumb(c.id, c.species)}<div><h3>${esc(c.species)} · ${esc(c.tamil)}</h3>
     <div class="meta"><span class="badge ${c.label.replace(" ", "-")}">Freshness ${c.fr}</span><span class="chip">Certified trip</span><span class="chip">${esc(c.boat)}, ${esc(c.kuppam)}</span></div>
-    <div class="small">${when(c.landed)} · about ${kg(c.fillet || 0)} boneless · from ${rupee(c.base)}/kg${c.reason ? " · " + esc(c.reason) : ""}</div>${action}</div></div>`;
+    <div class="small">${when(c.landed)} · about ${kg(c.fillet || 0)} boneless · from ${rupee(c.base)}/kg${c.reason ? " · " + esc(c.reason) : ""}</div>${trailHtml(trail(c.id, cu))}${action}</div></div>`;
 }
 const OPEN_CATCH = `MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species), (c)-[:AT]->(k:Kuppam), (c)-[:HAS_SCAN]->(sc:Scan)
 WHERE c.status IN ['offered','allocated','packed']
@@ -656,11 +693,12 @@ RETURN c.id AS id, c.status AS status, s.english AS species, s.tamil AS tamil, s
 function renderCustomer() {
   const el = $("#v-customer");
   if (!me.customer) { el.innerHTML = loginCard("customer"); bindLogin(el, "customer", renderCustomer); return; }
-  const cu = q1("MATCH (c:Customer {id: $id}) RETURN c.name AS name, c.area AS area, c.channel AS channel, c.open_to_try AS open", { id: me.customer });
+  const cu = q1("MATCH (c:Customer {id: $id}) RETURN c.name AS name, c.area AS area, c.channel AS channel, c.channels AS channels, c.open_to_try AS open", { id: me.customer });
   const prefs = q("MATCH (:Customer {id: $id})-[w:WANTS]->(s:Species) RETURN s.key AS key, s.english AS en, w.max_price AS max, w.any_price AS anyp, w.qty_kg AS qty", { id: me.customer });
   const all = q(OPEN_CATCH);
   const offered = new Map(q("MATCH (c:Catch)-[o:OFFERED_TO]->(:Customer {id: $id}) RETURN c.id AS id, o.reason AS reason", { id: me.customer }).map((r) => [r.id, r.reason]));
   const forMe = all.filter((c) => c.status === "offered" && offered.has(c.id)).map((c) => ({ ...c, reason: offered.get(c.id) }));
+  forMe.forEach((c) => markSeen(c.id, me.customer)); // she opened the app, so the rest of the sequence stops
   const others = all.filter((c) => c.status === "offered" && !offered.has(c.id));
   const packs = q("MATCH (p:Pack)-[:FOR]->(:Customer {id: $id}) MATCH (p)-[:CUT_FROM]->(c:Catch)-[:OF_SPECIES]->(s:Species) RETURN p.id AS pack_id, p.qty_kg AS qty_kg, s.english AS sp ORDER BY p.packed_at DESC", { id: me.customer });
   const pending = all.filter((c) => c.status !== "offered" && q1("MATCH (:Customer {id: $cu})-[r:WON|WAITLISTED]->(:Catch {id: $c}) WHERE NOT exists { MATCH (p:Pack)-[:CUT_FROM]->(:Catch {id: $c}) WHERE (p)-[:FOR]->(:Customer {id: $cu}) } RETURN 1 AS x", { cu: me.customer, c: c.id }));
@@ -689,7 +727,8 @@ function prefEditor(prefs, cu) {
       <select class="p-qty" aria-label="Quantity">${[0.5, 1, 2].map((v) => `<option value="${v}"${(p?.qty ?? 1) === v ? " selected" : ""}>${v} kg</option>`).join("")}</select>
       <input class="p-max max" type="number" step="50" min="100" inputmode="numeric" aria-label="Up to rupees per kg" value="${p ? (p.anyp ? "" : p.max) : Math.round(s.base_price * 1.3 / 50) * 50}" placeholder="up to ₹/kg">
       <div class="opt"><label><input type="checkbox" class="p-any"${p?.anyp ? " checked" : ""}> Price doesn't matter</label><span>from ${rupee(s.base_price)}/kg</span></div></div>`; }).join("")}
-    <div class="fields" style="margin-top:12px"><label class="field"><span class="label">Notify me by</span><select id="p-ch">${["WhatsApp", "App", "SMS", "Phone call"].map((c) => `<option${c === cu.channel ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+    <div class="fields" style="margin-top:12px"><div class="field full"><span class="label">Notify me by</span><div class="chs">${CHANNELS.map((c) => `<label><input type="checkbox" class="p-ch" value="${c}"${(cu.channels || [cu.channel]).includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</div>
+      <span class="small">Tick more than one and we go in this order, ${STEP_MIN} minutes apart, until you open it: ${CHANNELS.join(" → ")}.</span></div>
       <label class="field" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}> Open to trying new fish</span></label></div>
     <div class="btns"><button class="btn" id="p-save">Save preferences</button></div><p class="small ok" id="p-saved" hidden>Saved to your account.</p></section>`;
 }
@@ -702,7 +741,8 @@ function bindPrefs(el) {
       const anyp = $(".p-any", row).checked, max = Number($(".p-max", row).value) || 0;
       q("MATCH (c:Customer {id: $id}), (s:Species {key: $sp}) CREATE (c)-[:WANTS {min_price: 0, max_price: $max, any_price: $anyp, qty_kg: $qty}]->(s)", { id: me.customer, sp: row.dataset.sp, max: anyp ? 0 : max, anyp, qty: Number($(".p-qty", row).value) });
     }
-    q("MATCH (c:Customer {id: $id}) SET c.channel = $ch, c.open_to_try = $open, c.try_qty = CASE WHEN $open THEN 0.5 ELSE 0 END", { id: me.customer, ch: $("#p-ch", el).value, open: $("#p-open", el).checked });
+    const chs = $$(".p-ch", el).filter((c) => c.checked).map((c) => c.value), channels = chs.length ? chs : ["App"];
+    q("MATCH (c:Customer {id: $id}) SET c.channels = $chs, c.channel = $ch, c.open_to_try = $open, c.try_qty = CASE WHEN $open THEN 0.5 ELSE 0 END", { id: me.customer, chs: channels, ch: channels.join(" → "), open: $("#p-open", el).checked });
     renderCustomer(); const s = $("#p-saved"); s.hidden = false; $("#prefs").scrollIntoView({ block: "start" });
   };
 }
@@ -722,7 +762,7 @@ RETURN c.id AS id, c.status AS status, s.english AS species, c.raw_kg AS raw, c.
     ${rows.length ? rows.map((c) => `<div class="offer">${fishThumb(c.id, c.species)}<div><h3>${esc(c.species)} · ${c.raw} kg</h3>
       <div class="meta">${c.fr != null ? `<span class="badge ${String(c.label).replace(" ", "-")}">Freshness ${c.fr}</span>` : ""}<span class="chip">${esc(c.boat)}, ${esc(c.kuppam)}</span><span class="chip">${esc(c.status)}</span></div>
       <div class="small">${c.status === "rejected" ? "Rejected at the freshness check." : `${c.bids} orders for ${kg(c.demand || 0)} · about ${kg(c.fillet || 0)} of fillet`}</div>
-      <div class="btns">${c.status === "offered" ? `<button class="btn sm" data-close="${esc(c.id)}">Close orders, clean and pack</button>` : ""}${c.status === "packed" || c.status === "allocated" ? `<button class="btn sm alt" data-graph="${esc(c.id)}">Show graph</button><button class="btn sm warn" data-recall="${esc(c.id)}">Recall</button>` : ""}</div>
+      <div class="btns">${c.status === "offered" ? `<button class="btn sm" data-close="${esc(c.id)}">Close orders, clean and pack</button><button class="btn sm alt" data-notes="${esc(c.id)}">Notifications</button>` : ""}${c.status === "packed" || c.status === "allocated" ? `<button class="btn sm alt" data-graph="${esc(c.id)}">Show graph</button><button class="btn sm warn" data-recall="${esc(c.id)}">Recall</button>` : ""}</div>
       <div data-out="${esc(c.id)}"></div></div></div>`).join("") : `<div class="empty">No catch posted yet.</div>`}</section>`;
   $$("[data-close]", el).forEach((b) => (b.onclick = () => {
     const id = b.dataset.close, a = allocate(id), p = pack(id);
@@ -731,6 +771,16 @@ RETURN c.id AS id, c.status AS status, s.english AS species, c.raw_kg AS raw, c.
       ${p.packs.length ? `<p class="small">Cleaned in Neelankarai and packed. Each pack has a QR code; tap one to see its journey.</p><div class="packs">${p.packs.map(packCard).join("")}</div>` : ""}${cy(BIDS)}</section>`;
     renderOperator(); window.scrollTo(0, 0);
   }));
+  const notes = (id) => {
+    const out = $(`[data-out="${CSS.escape(id)}"]`, el);
+    const people = q("MATCH (:Catch {id: $c})-[:NOTIFY]->(cu:Customer) RETURN DISTINCT cu.id AS id, cu.name AS name ORDER BY name", { c: id });
+    const waiting = q("MATCH (:Catch {id: $c})-[n:NOTIFY]->() WHERE n.status = 'scheduled' RETURN count(n) AS n", { c: id })[0].n;
+    out.innerHTML = `<p class="small" style="margin-top:10px">Each customer is told on the channels they ticked, one after another ${STEP_MIN} minutes apart, until they open it.</p>
+      <ul class="rows">${people.map((p) => `<li><span class="sub"><span class="num">${esc(p.name)}</span>${trailHtml(trail(id, p.id))}</span></li>`).join("")}</ul>
+      ${waiting ? `<div class="btns"><button class="btn sm alt" data-tick="${esc(id)}">${STEP_MIN} minutes later: send the next channel</button></div>` : `<p class="small">Every sequence has finished or was stopped.</p>`}${cy(NOTIFY)}`;
+    const t = $("[data-tick]", out); if (t) t.onclick = () => { advanceNotify(id); notes(id); };
+  };
+  $$("[data-notes]", el).forEach((b) => (b.onclick = () => notes(b.dataset.notes)));
   $$("[data-graph]", el).forEach((b) => (b.onclick = () => {
     const out = $(`[data-out="${CSS.escape(b.dataset.graph)}"]`, el);
     out.innerHTML = `<div class="fig" style="margin-top:12px"></div><div class="legend"></div>`;
@@ -901,6 +951,7 @@ function drawGraph(box, leg, g) {
 const PRESETS = [
   ["Who wants grouper?", "MATCH (c:Customer)-[w:WANTS]->(s:Species {key: 'grouper'})\nRETURN c.name AS customer, w.max_price AS max_price, w.any_price AS any_price, w.qty_kg AS kg\nORDER BY max_price DESC"],
   ["Vidhya's fish", "MATCH (c:Customer {name: 'Vidhya'})-[w:WANTS]->(s:Species)\nRETURN s.english AS fish, s.tamil AS tamil, w.max_price AS up_to, w.qty_kg AS kg"],
+  ["Notification workflow", "MATCH (c:Catch)-[n:NOTIFY]->(cu:Customer)\nRETURN cu.name AS customer, n.step AS step, n.channel AS channel, n.status AS status, n.due_at AS due\nORDER BY customer, step"],
   ["Certified trips", "MATCH (b:Boat)-[:MADE]->(t:Trip)\nOPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t)\nRETURN b.name AS boat, t.status AS status, t.hours AS hours_at_sea, t.max_km AS km_out, t.certified AS certified, t.outcome AS outcome, c.id AS catch"],
   ["Open orders", "MATCH (cu:Customer)-[b:BID]->(c:Catch)-[:OF_SPECIES]->(s:Species)\nRETURN cu.name AS customer, s.english AS fish, b.qty_kg AS kg, b.max_price AS up_to, b.auto AS from_preferences"],
   ["Every pack's story", "MATCH (p:Pack)-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat), (p)-[:FOR]->(cu:Customer)\nRETURN p.id AS pack, cu.name AS customer, b.name AS boat, c.id AS catch"],
