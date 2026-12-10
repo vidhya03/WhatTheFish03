@@ -58,6 +58,16 @@ Open http://localhost:8000 and tap **Play the whole story**, or step through it 
 
 The repo ships `data/whatthefish.rl`, the sample graph with one finished grouper story already in it. **Reset the graph** at the bottom of the page reloads the clean sample network. To rebuild the file from scratch: `python scripts/build_sample_graph.py`.
 
+### Or run it entirely in the browser
+
+`web/` holds the same demo with RelateDB compiled to WebAssembly, so the graph runs inside the page with no Python and no server-side database. Serve the folder and open it:
+
+```bash
+python3 -m http.server 8000 -d web
+```
+
+Then open http://localhost:8000. Pick a fish photo in step 1 and it appears on every pack's journey page. The graph lives in the page and resets on reload.
+
 ### Real photo scans (optional)
 
 Without a key, the scan runs in **demo mode**: it uses the species the fisherman declared and shows a clearly labelled sample score, so everything works offline. To check real photos, set an Anthropic API key and any vision-capable model id before starting:

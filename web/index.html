@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhatTheFish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+/* VOICE everyday product: a fish trace app, clean and trustworthy
+   IDEA a clean steel counter at dawn: every step of one catch, checked and labelled
+   PICTURE the live step cards, ending in the drawn graph of this catch
+   COLOUR ice white ground, ink, one sea green, amber and red only for freshness bands
+   TYPE Plus Jakarta Sans + JetBrains Mono for trace codes
+   LAYOUT one column of steps under the header on every width; graph and query box below */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F9FB,#08161C);--card:light-dark(#FFFFFF,#0F242C);--ice:light-dark(#CDE9F2,#1E4553);--line:light-dark(#D3E3E9,#1F3842);
+--ink:light-dark(#0B2530,#E8F4F7);--muted:light-dark(#48626D,#9DB6BF);--sea:light-dark(#0B7A5E,#3CC8A0);--seatint:light-dark(#D4F0E6,#12372E);--onsea:light-dark(#FFFFFF,#04140F);
+--amber:light-dark(#9A5A00,#E8A33C);--ambertint:light-dark(#FBEBD3,#3A2A10);--red:light-dark(#B3261E,#F2766E);--redtint:light-dark(#F8DEDC,#3C1715);
+--sans:"Plus Jakarta Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wordmark{font:800 32px/1.05 var(--sans);letter-spacing:-.02em;margin:0}
+.wordmark b{color:var(--sea);font-weight:800}
+.tag{color:var(--muted);font-size:15px;margin:6px 0 0}
+.engine{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:500;color:var(--muted)}
+.engine i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.engine.on i{background:var(--sea)}
+h2{font:700 20px/1.3 var(--sans);margin:0}
+.small{font-size:13px;line-height:18px;color:var(--muted)}
+.label{font-size:13px;font-weight:700;color:var(--muted)}
+.code{font:500 13px/18px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.num{font-weight:700;font-variant-numeric:tabular-nums}
+.big{font:800 clamp(38px,9vw,48px)/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:20px}
+.card.cur{border-color:var(--sea);box-shadow:0 0 0 3px var(--seatint)}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.head .r{margin-left:auto}
+.no{width:28px;height:28px;border-radius:50%;background:var(--ice);display:inline-grid;place-items:center;font:700 13px/1 var(--sans);flex:none}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.full{grid-column:1/-1}
+.field{display:grid;gap:6px}
+select,input[type=number],input[type=file],textarea{width:100%;font:500 16px/22px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{font:500 14px/20px var(--mono);min-height:96px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--sea);height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{appearance:none;border:0;border-radius:999px;background:var(--sea);color:var(--onsea);font:700 16px/20px var(--sans);padding:13px 20px;cursor:pointer;min-height:44px}
+.btn.alt{background:transparent;color:var(--sea);box-shadow:inset 0 0 0 1.5px var(--sea)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--seatint);outline-offset:2px}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font:700 13px/18px var(--sans);white-space:nowrap}
+.fresh{background:var(--seatint);color:var(--sea)}
+.slightly-old,.auction{background:var(--ambertint);color:var(--amber)}
+.old,.rejected{background:var(--redtint);color:var(--red)}
+.fixed,.neutral{background:var(--ice);color:var(--ink)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font:500 12px/16px var(--sans);color:var(--muted);white-space:nowrap}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:11px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0;padding-top:0}
+.rows .sub{grid-column:1/-1}
+.rows .r{text-align:right}
+.dim{opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:8px;padding:8px 12px}
+.stat .v{font:700 19px/26px var(--sans);font-variant-numeric:tabular-nums}
+.bar{display:flex;height:36px;border-radius:8px;overflow:hidden;margin:8px 0}
+.bar div{display:grid;place-items:center;font:700 13px/1 var(--sans);white-space:nowrap;overflow:hidden}
+.keep{background:var(--sea);color:var(--onsea)}
+.lose{background:var(--line);color:var(--muted)}
+details.cy{margin-top:14px}
+details.cy summary{cursor:pointer;font:700 13px/18px var(--sans);color:var(--sea)}
+pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 12px/18px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.pack{appearance:none;font:inherit;color:inherit;text-align:center;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card);cursor:pointer}
+.pack .qr{background:#fff;border-radius:8px;padding:6px;margin:8px auto;max-width:132px}
+.pack .qr svg{display:block;width:100%;height:auto}
+.wm{font:800 14px/18px var(--sans);letter-spacing:-.01em}
+.wm b{color:var(--sea)}
+.fig{position:relative;height:440px;border-radius:8px;background:var(--bg);overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font:500 12px/16px var(--sans);color:var(--muted)}
+.legend i{width:12px;height:12px;border-radius:4px;border:1.5px solid}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{position:relative;padding:0 0 22px 32px}
+.timeline li::before{content:"";position:absolute;left:7px;top:22px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.timeline li::after{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 4px var(--seatint)}
+.timeline li.pend::after{background:var(--card);box-shadow:inset 0 0 0 2px var(--sea)}
+.timeline .t{font-weight:700}
+.fishpic{display:block;width:100%;max-width:420px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:10px 0 4px;background:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:700}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.presets button{appearance:none;font:500 13px/18px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.err{color:var(--red);font-weight:700}
+footer{margin-top:32px;text-align:center}
+footer a{color:var(--sea);font-weight:700}
+@media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}.stat .v{font-size:16px}.fig{height:400px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+</head>
+<body>
+<main class="wrap" id="app">
+  <header>
+    <p class="wordmark">WhatThe<b>Fish</b></p>
+    <p class="tag">Follow one catch from a Chennai kuppam to the customer's door. Every step reads and writes a RelateDB graph running right here in your browser.</p>
+    <span class="engine" id="engine"><i></i><span>Starting RelateDB…</span></span>
+  </header>
+
+  <section id="main">
+    <section class="card cur" id="start">
+      <div class="head"><span class="no">1</span><h2>A boat lands its catch</h2></div>
+      <div class="fields">
+        <label class="field full"><span class="label">Boat</span><select id="boat"></select></label>
+        <label class="field"><span class="label">Fish (declared)</span><select id="species"></select></label>
+        <label class="field"><span class="label">Whole weight (kg)</span><input id="kg" type="number" min="1" max="200" step="0.5" value="10" inputmode="decimal"></label>
+        <label class="field full" id="photoWrap" hidden><span class="label">Photo of the fish (optional)</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <span class="small">The photo appears on each pack's journey page.</span></label>
+        <label class="field full" id="demoWrap"><span class="label">Freshness score without a photo: <span class="num" id="frv">88</span>/100</span>
+          <input id="fr" type="range" min="30" max="100" value="88">
+          <span class="small">Try below 60 to see a catch get rejected, or 60–79 for "slightly old".</span></label>
+      </div>
+      <div class="btns">
+        <button class="btn" id="go" disabled>Land the catch</button>
+        <button class="btn alt" id="play" disabled>Play the whole story</button>
+      </div>
+      <p class="err" id="err" hidden></p>
+    </section>
+    <div id="steps"></div>
+
+    <section class="card" id="ask">
+      <div class="head"><h2>Ask the graph</h2><span class="small r">Cypher, run live in the browser</span></div>
+      <div class="presets" id="presets"></div>
+      <textarea id="q" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="btns"><button class="btn" id="run" disabled>Run query</button></div>
+      <div id="qout" class="scroll" style="margin-top:12px"></div>
+    </section>
+  </section>
+
+  <section id="journey" hidden></section>
+
+  <footer class="small">
+    <p>Real ECR kuppams; boats, people and prices are sample data. The graph lives in this page and resets when you reload.</p>
+    <p><a href="#" id="reset">Reset the graph</a> · <a href="https://github.com/vidhya03/WhatTheFish">Source on GitHub</a></p>
+  </footer>
+</main>
+
+<script src="./qrcode.js"></script>
+<script type="module">
+import init, { RelateDb } from "./relate/relate.js";
+{
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rupee = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const kg = (n) => Math.round(n * 100) / 100 + " kg";
+const now = () => new Date().toISOString().slice(0, 19) + "Z";
+const rid = (p) => p + "-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+const GATE = 60, PORTION = 0.5;
+
+// ---------------------------------------------------------------- sample data (same as the Python app)
+const KUPPAMS = [["Urur Kuppam", 13.0003, 80.2712], ["Thiruvanmiyur", 12.983, 80.264], ["Kottivakkam", 12.9667, 80.26], ["Palavakkam", 12.958, 80.258], ["Neelankarai", 12.949, 80.256], ["Injambakkam", 12.918, 80.252]];
+const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200]];
+const FISHERMEN = [["F1", "Murugan", "B1", "Kadal Rani", "Kottivakkam"], ["F2", "Selvam", "B2", "Velankanni", "Urur Kuppam"], ["F3", "Raja", "B3", "Thangam", "Palavakkam"], ["F4", "Kumar", "B4", "Annai", "Injambakkam"]];
+const CUSTOMERS = [["C01", "Priya", "Adyar", "WhatsApp", false, 0, "2026-11-20"], ["C02", "Arjun", "Besant Nagar", "App", false, 0, "2026-11-21"], ["C03", "Lakshmi", "Thiruvanmiyur", "Phone call", false, 0, "2026-11-22"], ["C04", "Karthik", "Velachery", "SMS", false, 0, "2026-11-22"], ["C05", "Meena", "Palavakkam", "WhatsApp", true, 0.5, "2026-11-23"], ["C06", "Rahul", "OMR", "App", false, 0, "2026-11-24"], ["C07", "Divya", "Neelankarai", "WhatsApp", true, 0.5, "2026-11-25"], ["C08", "Suresh", "Injambakkam", "Phone call", false, 0, "2026-11-25"], ["C09", "Anitha", "Kottivakkam", "SMS", false, 0, "2026-11-26"], ["C10", "Vikram", "Adyar", "App", false, 0, "2026-11-27"]];
+const WANTS = [["C01", "grouper", 1000, 1500, false, 1], ["C02", "grouper", 0, 0, true, 0.5], ["C03", "grouper", 900, 1200, false, 1], ["C04", "grouper", 1100, 1400, false, 0.5], ["C05", "snapper", 700, 900, false, 0.5], ["C06", "seer", 0, 0, true, 1], ["C06", "grouper", 1000, 1300, false, 1], ["C08", "grouper", 950, 1100, false, 0.5], ["C09", "trevally", 600, 800, false, 1], ["C10", "snapper", 0, 0, true, 1]];
+const BOUGHT = [["C01", "grouper", 3, 5], ["C03", "snapper", 2, 4], ["C06", "seer", 4, 5], ["C07", "grouper", 1, 5], ["C09", "trevally", 5, 4]];
+
+// ---------------------------------------------------------------- RelateDB
+let db;
+function q(cypher, params) {
+  const r = JSON.parse(db.execute(cypher, params ? JSON.stringify(params) : null));
+  if (r.error) throw new Error(r.error);
+  return r.rows;
+}
+const q1 = (c, p) => q(c, p)[0];
+
+function seed() {
+  db.reset();
+  for (const [name, lat, lng] of KUPPAMS) q("CREATE (:Kuppam {name: $name, lat: $lat, lng: $lng})", { name, lat, lng });
+  for (const [key, en, ta, w, p] of SPECIES) q("CREATE (:Species {key: $key, english: $en, tamil: $ta, wastage: $w, base_price: $p})", { key, en, ta, w, p });
+  for (const [fid, fname, bid, bname, kup] of FISHERMEN)
+    q("MATCH (k:Kuppam {name: $kup}) CREATE (f:Fisherman {id: $fid, name: $fname})-[:OWNS]->(b:Boat {id: $bid, name: $bname})-[:BASED_AT]->(k)", { fid, fname, bid, bname, kup });
+  q("MATCH (k:Kuppam {name: 'Neelankarai'}) CREATE (:Cleaner {id: 'CL1', name: 'Neelankarai cleaning unit'})-[:LOCATED_AT]->(k)");
+  q("CREATE (:Courier {name: 'Porter'})");
+  for (const [id, name, area, channel, open, tq, since] of CUSTOMERS)
+    q("CREATE (:Customer {id: $id, name: $name, area: $area, channel: $channel, open_to_try: $open, try_qty: $tq, since: $since})", { id, name, area, channel, open, tq, since });
+  for (const [cid, sp, lo, hi, anyp, qty] of WANTS)
+    q("MATCH (c:Customer {id: $cid}), (s:Species {key: $sp}) CREATE (c)-[:WANTS {min_price: $lo, max_price: $hi, any_price: $anyp, qty_kg: $qty}]->(s)", { cid, sp, lo, hi, anyp, qty });
+  for (const [cid, sp, t, r] of BOUGHT)
+    q("MATCH (c:Customer {id: $cid}), (s:Species {key: $sp}) CREATE (c)-[:BOUGHT {times: $t, rating: $r}]->(s)", { cid, sp, t, r });
+}
+
+// ---------------------------------------------------------------- the pipeline (same Cypher as the Python app)
+const speciesList = () => q("MATCH (s:Species) RETURN s.key AS key, s.english AS english, s.tamil AS tamil, s.wastage AS wastage, s.base_price AS base_price ORDER BY s.english");
+const catchInfo = (id) => q1(`MATCH (b:Boat)-[:LANDED]->(c:Catch {id: $id}), (b)-[:BASED_AT]->(k:Kuppam), (f:Fisherman)-[:OWNS]->(b)
+OPTIONAL MATCH (c)-[:OF_SPECIES]->(s:Species)
+RETURN c AS c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil`, { id });
+
+const LAND = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+CREATE (b)-[:LANDED]->(c:Catch {id: $id, raw_kg: $kg, declared: $sp,
+                                landed_at: $at, status: 'landed'})-[:AT]->(k)`;
+function land(boat, sp, rawKg) {
+  const id = rid("CATCH");
+  q(LAND, { boat, id, kg: rawKg, sp, at: now() });
+  const i = catchInfo(id);
+  return { catch_id: id, boat: i.boat, fisherman: i.fisherman, kuppam: i.kuppam, raw_kg: rawKg, cypher: LAND };
+}
+
+const SCAN = `MATCH (c:Catch {id: $catch}), (s:Species {key: $sp})
+CREATE (c)-[:HAS_SCAN]->(scan:Scan {id: $id, freshness: $fr, label: $label,
+        confidence: $conf, mode: $mode, at: $at, reasons: $reasons})-[:IDENTIFIED_AS]->(s)
+MERGE (c)-[:OF_SPECIES]->(s)
+SET c.status = CASE WHEN $fr >= $gate THEN 'scanned' ELSE 'rejected' END`;
+const band = (n) => (n >= 80 ? "fresh" : n >= 60 ? "slightly old" : "old");
+function scanSave(catchId, r) {
+  q(SCAN, { catch: catchId, sp: r.species_key, id: rid("SCAN"), fr: r.freshness, label: r.label, conf: r.confidence, mode: r.mode, at: now(), reasons: r.reasons, gate: GATE });
+  const s = speciesList().find((x) => x.key === r.species_key);
+  return { ...r, species: s.english, tamil: s.tamil, accepted: r.freshness >= GATE, cypher: SCAN };
+}
+
+const MATCH = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
+MATCH (cu:Customer)
+OPTIONAL MATCH (cu)-[w:WANTS]->(s)
+OPTIONAL MATCH (cu)-[b:BOUGHT]->(s)
+WITH c, s, cu, w, b
+WHERE w IS NOT NULL OR cu.open_to_try = true
+RETURN cu.id AS id, cu.name AS name, cu.area AS area, cu.channel AS channel,
+       w IS NOT NULL AS wants, w.any_price AS any_price, w.max_price AS max_price,
+       coalesce(w.qty_kg, cu.try_qty) AS qty_kg, b.times AS bought_times, b.rating AS rating`;
+function match(catchId) {
+  const info = catchInfo(catchId);
+  const offers = q(MATCH, { catch: catchId }).map((r) => {
+    let reason = r.wants ? "Asked for " + info.species + (r.any_price ? ", price doesn't matter" : ", up to " + rupee(r.max_price) + "/kg") : "Open to trying new boneless fish";
+    if (r.bought_times) reason += `; bought it ${r.bought_times}x before, rated ${r.rating}/5`;
+    q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) MERGE (c)-[o:OFFERED_TO]->(cu) SET o.channel = $ch, o.reason = $reason, o.at = $at", { catch: catchId, cu: r.id, ch: r.channel, reason, at: now() });
+    return { ...r, reason };
+  });
+  q("MATCH (c:Catch {id: $id}) SET c.status = 'offered'", { id: catchId });
+  offers.sort((a, b) => (a.wants === b.wants ? (b.bought_times || 0) - (a.bought_times || 0) || a.name.localeCompare(b.name) : a.wants ? -1 : 1));
+  return { offers, cypher: MATCH };
+}
+
+const YIELD = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
+SET c.fillet_kg = round(c.raw_kg * (1 - s.wastage), 2),
+    c.portions = toInteger(floor(c.raw_kg * (1 - s.wastage) / $portion))
+RETURN c.raw_kg AS raw_kg, s.wastage AS wastage, c.fillet_kg AS fillet_kg, c.portions AS portions`;
+function computeYield(catchId) {
+  const r = q1(YIELD, { catch: catchId, portion: PORTION });
+  const d = q1(`MATCH (c:Catch {id: $catch})-[:OFFERED_TO]->(cu:Customer)
+OPTIONAL MATCH (cu)-[w:WANTS]->(:Species)<-[:OF_SPECIES]-(c)
+RETURN sum(coalesce(w.qty_kg, cu.try_qty)) AS kg`, { catch: catchId });
+  return { ...r, demand_kg: d.kg || 0, cypher: YIELD };
+}
+
+const BIDS = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
+MATCH (c)-[:OFFERED_TO]->(cu:Customer)
+OPTIONAL MATCH (cu)-[w:WANTS]->(s)
+RETURN cu.id AS id, cu.name AS name, coalesce(w.qty_kg, cu.try_qty) AS qty_kg,
+       coalesce(w.any_price, false) AS any_price,
+       CASE WHEN w IS NULL THEN s.base_price ELSE w.max_price END AS max_price,
+       cu.since AS since, s.base_price AS base_price, c.fillet_kg AS supply`;
+function allocate(catchId) {
+  const bids = q(BIDS, { catch: catchId });
+  const supply = bids[0].supply, base = bids[0].base_price;
+  const demand = bids.reduce((a, b) => a + b.qty_kg, 0);
+  const order = [...bids].sort((a, b) => (a.any_price !== b.any_price ? (a.any_price ? -1 : 1) : (b.max_price || 0) - (a.max_price || 0) || a.since.localeCompare(b.since)));
+  const winners = [], losers = [];
+  let left = supply;
+  for (const b of order) { if (b.qty_kg <= left + 1e-9) { winners.push(b); left = Math.round((left - b.qty_kg) * 100) / 100; } else losers.push(b); }
+  let mode, price, rule;
+  if (demand <= supply) { mode = "fixed"; price = base; rule = `Demand ${kg(demand)} ≤ supply ${kg(supply)}, so everyone pays the fixed ${rupee(base)}/kg.`; }
+  else {
+    mode = "auction";
+    const top = Math.max(base, ...losers.filter((l) => !l.any_price).map((l) => l.max_price));
+    price = Math.max(base, top + 10);
+    rule = `Demand ${kg(demand)} > supply ${kg(supply)}, so it went to auction. Winners pay one clearing price: the highest losing bid + ₹10 = ${rupee(price)}/kg (never below ${rupee(base)}, never above a winner's own limit).`;
+  }
+  winners.forEach((w, i) => {
+    w.price = w.any_price ? price : Math.min(price, w.max_price);
+    q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) CREATE (cu)-[:WON {price_per_kg: $p, qty_kg: $qty, rank: $rank, mode: $mode}]->(c)", { catch: catchId, cu: w.id, p: w.price, qty: w.qty_kg, rank: i + 1, mode });
+  });
+  for (const l of losers) q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) CREATE (cu)-[:WAITLISTED {max_price: $p}]->(c)", { catch: catchId, cu: l.id, p: l.max_price });
+  q("MATCH (c:Catch {id: $id}) SET c.status = 'allocated', c.price_mode = $m, c.clearing_price = $p, c.leftover_kg = $left", { id: catchId, m: mode, p: price, left });
+  return { mode, price, rule, winners, losers, cypher: BIDS };
+}
+
+const PACK = `MATCH (cu:Customer {id: $cu})-[w:WON]->(c:Catch {id: $catch}), (cl:Cleaner), (po:Courier {name: 'Porter'})
+CREATE (p:Pack {id: $pack, qty_kg: w.qty_kg, price_per_kg: w.price_per_kg, packed_at: $at})
+CREATE (p)-[:CUT_FROM]->(c), (p)-[:CLEANED_BY]->(cl), (p)-[:FOR]->(cu), (p)-[:SHIPPED_VIA]->(po)`;
+function pack(catchId) {
+  const ws = q("MATCH (cu:Customer)-[w:WON]->(c:Catch {id: $catch}) RETURN cu.id AS id, cu.name AS name, w.qty_kg AS qty_kg ORDER BY w.rank", { catch: catchId });
+  const packs = ws.map((w) => { const id = rid("PACK"); q(PACK, { cu: w.id, catch: catchId, pack: id, at: now() }); return { pack_id: id, customer: w.name, qty_kg: w.qty_kg }; });
+  q("MATCH (c:Catch {id: $id}) SET c.status = 'packed'", { id: catchId });
+  return { packs, cypher: PACK };
+}
+
+const TRACE = `MATCH (p:Pack {id: $pack})-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat)<-[:OWNS]-(f:Fisherman),
+      (c)-[:AT]->(k:Kuppam), (c)-[:OF_SPECIES]->(s:Species), (c)-[:HAS_SCAN]->(scan:Scan),
+      (p)-[:CLEANED_BY]->(cl:Cleaner)-[:LOCATED_AT]->(ck:Kuppam), (p)-[:FOR]->(cu:Customer),
+      (p)-[:SHIPPED_VIA]->(po:Courier)
+RETURN p, c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil,
+       scan, cl.name AS cleaner, cu.name AS customer, cu.area AS area, po.name AS courier`;
+const RECALL = `MATCH (c:Catch {id: $catch})<-[:CUT_FROM]-(p:Pack)-[:FOR]->(cu:Customer)
+RETURN p.id AS pack_id, cu.name AS customer, cu.channel AS channel, p.qty_kg AS qty_kg`;
+
+function graphView(catchId) {
+  const nodes = new Map(), edges = [], seen = new Set();
+  const lab = { Species: "english", Catch: "id", Pack: "id", Scan: "label" };
+  const add = (n) => { if (!nodes.has(n.id)) { const t = n.labels[0], p = n.properties; nodes.set(n.id, { id: n.id, type: t, label: t === "Scan" ? "Freshness " + p.freshness : String(p[lab[t] || "name"] ?? p.name ?? p.id) }); } };
+  const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) RETURN c AS a, r AS r, m AS b", { id: catchId })
+    .concat(q(`MATCH (c:Catch {id: $id})-[]-(m)-[r]-(x)
+WHERE NOT x:Catch AND NOT (x:Pack AND NOT (x)-[:CUT_FROM]->(c)) AND NOT (x:Scan AND NOT (c)-[:HAS_SCAN]->(x))
+  AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT']
+RETURN m AS a, r AS r, x AS b`, { id: catchId }));
+  for (const { a, r, b } of rows) {
+    add(a); add(b);
+    const k = r.start_node + ">" + r.end_node + r.type;
+    if (!seen.has(k)) { seen.add(k); edges.push({ s: r.start_node, t: r.end_node, type: r.type }); }
+  }
+  return { nodes: [...nodes.values()], edges };
+}
+
+// ---------------------------------------------------------------- AI photo scan (optional)
+let sample = null;
+async function aiScan(file, declared) {
+  const sp = speciesList();
+  const list = sp.map((s) => `- "${s.key}": ${s.english} (${s.tamil})`).join("\n");
+  const out = await sample.json(`You are checking a photo of fish at a Chennai fishing harbour.
+1. Identify the species. Choose ONLY from this list (key: English (Tamil)):
+${list}
+If none fit, use "unknown".
+2. Score freshness from 0 to 100 using visible signs only: clear bulging eyes, bright red gills, shiny skin with tight scales, firm body, no dull or sunken areas. 80-100 fresh, 60-79 slightly old, below 60 old.
+Reply with only JSON: {"species_key": "...", "confidence": 0.0-1.0, "freshness": 0-100, "reasons": ["short visible sign", "..."]}`, { images: [file] });
+  const keys = new Set(sp.map((s) => s.key));
+  const score = Math.max(0, Math.min(100, Math.round(Number(out.freshness) || 0)));
+  const reasons = (Array.isArray(out.reasons) ? out.reasons : []).map(String).slice(0, 4);
+  let key = String(out.species_key || "");
+  if (!keys.has(key)) { key = declared; reasons.push("Species not recognised; the fisherman's declaration is kept for confirmation"); }
+  return { mode: "ai", species_key: key, confidence: Number(out.confidence) || 0, freshness: score, label: band(score), reasons };
+}
+const demoScan = (declared, score) => ({ mode: "demo", species_key: declared, confidence: 0.9, freshness: score, label: band(score), reasons: ["No photo analysed: score set with the slider", "Species taken from the fisherman's declaration"] });
+
+// ---------------------------------------------------------------- UI
+const cy = (c) => `<details class="cy"><summary>Show the Cypher</summary><pre>${esc(c.trim())}</pre></details>`;
+let st = { catchId: null, step: 0, playing: false, timer: null };
+const photos = {}; // catch id -> photo the fisherman picked, shown on the journey
+
+function card(no, title, right, body, next) {
+  document.querySelectorAll(".card.cur").forEach((c) => c.classList.remove("cur"));
+  const el = document.createElement("section");
+  el.className = "card cur";
+  el.innerHTML = `<div class="head"><span class="no">${no}</span><h2>${title}</h2>${right ? `<span class="r">${right}</span>` : ""}</div>${body}` + (next ? `<div class="btns"><button class="btn nx">${next}</button></div>` : "");
+  $("#steps").appendChild(el);
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const b = $(".nx", el);
+  if (b) { b.onclick = () => { b.disabled = true; clearTimeout(st.timer); run(); }; if (st.playing) st.timer = setTimeout(() => b.click(), 2800); }
+  else st.playing = false;
+  return el;
+}
+
+const steps = [
+  async () => {
+    const r = land($("#boat").value, $("#species").value, Math.max(1, Number($("#kg").value) || 10));
+    st.catchId = r.catch_id;
+    card(2, `Landed at ${esc(r.kuppam)}`, `<span class="code">${r.catch_id}</span>`,
+      `<div class="stats"><div class="stat"><div class="label">Boat</div><div class="v">${esc(r.boat)}</div></div>
+       <div class="stat"><div class="label">Fisherman</div><div class="v">${esc(r.fisherman)}</div></div>
+       <div class="stat"><div class="label">Whole</div><div class="v">${kg(r.raw_kg)}</div></div></div>
+       <p class="small">A new Catch node is linked to the boat and the kuppam where it landed.</p>${cy(r.cypher)}`, "Check freshness");
+  },
+  async () => {
+    const declared = catchInfo(st.catchId).c.properties.declared;
+    const file = $("#photo").files[0];
+    if (file) photos[st.catchId] = URL.createObjectURL(file);
+    let r, note = "";
+    if (file && sample) {
+      const holder = card(3, "Freshness check", "", `<p class="small">Checking the photo…</p>`, null);
+      try { r = await aiScan(file, declared); } catch (e) { note = "The photo check didn't run, so the slider score was used."; r = demoScan(declared, Number($("#fr").value)); }
+      holder.remove();
+    } else r = demoScan(declared, Number($("#fr").value));
+    const s = scanSave(st.catchId, r);
+    const cls = s.label.replace(" ", "-");
+    card(3, "Freshness check", `<span class="chip">${s.mode === "ai" ? "AI photo check" : "Slider score"}</span>`,
+      `<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${s.freshness}<span class="small">/100</span></div>
+       <div><span class="badge ${cls}">${esc(s.label)}</span><div class="num" style="margin-top:6px">${esc(s.species)} · ${esc(s.tamil)}</div>
+       <div class="small">Confidence ${Math.round(s.confidence * 100)}%</div></div></div>
+       <ul class="small">${s.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+       ${note ? `<p class="small">${note}</p>` : ""}
+       <p class="small">${s.accepted ? `Above the freshness gate of ${GATE}, so it can be offered.` : `<span class="err">Below the gate of ${GATE}: rejected. Nobody is offered this fish.</span>`}</p>${cy(s.cypher)}`,
+      s.accepted ? "Find customers" : null);
+  },
+  async () => {
+    const r = match(st.catchId);
+    const rows = r.offers.map((o) => `<li><span class="num">${esc(o.name)}</span><span class="r"><span class="chip">${esc(o.channel)}</span></span><span class="sub small">${esc(o.area)} · ${esc(o.reason)}</span></li>`).join("");
+    card(4, `${r.offers.length} customers notified`, "", r.offers.length ? `<ul class="rows">${rows}</ul><p class="small">The graph finds who asked for this fish, who bought it before, and who is open to something new, then uses each person's own channel.</p>${cy(r.cypher)}` : `<p>Nobody is waiting for this fish today.</p>${cy(r.cypher)}`, r.offers.length ? "Work out the fillet yield" : null);
+  },
+  async () => {
+    const r = computeYield(st.catchId), keep = Math.round((1 - r.wastage) * 100);
+    card(5, "Fillet yield", "",
+      `<div class="bar"><div class="keep" style="width:${keep}%">${kg(r.fillet_kg)} fillet</div><div class="lose" style="width:${100 - keep}%">${100 - keep}% head, bones</div></div>
+       <div class="stats"><div class="stat"><div class="label">Portions</div><div class="v">${r.portions} × ${PORTION} kg</div></div>
+       <div class="stat"><div class="label">Asked for</div><div class="v">${kg(r.demand_kg)}</div></div>
+       <div class="stat"><div class="label">Available</div><div class="v">${kg(r.fillet_kg)}</div></div></div>
+       <p class="small">${kg(r.raw_kg)} whole becomes ${kg(r.fillet_kg)} of boneless fillet. ${r.demand_kg > r.fillet_kg ? "More people want it than there is fish." : "There is enough for everyone."}</p>${cy(r.cypher)}`, "Allocate the fish");
+  },
+  async () => {
+    const r = allocate(st.catchId);
+    const win = r.winners.map((w) => `<li><span class="num">${esc(w.name)}${w.any_price ? ' <span class="chip">any price</span>' : ""}</span><span class="r num">${kg(w.qty_kg)} · ${rupee(w.price)}/kg</span></li>`).join("");
+    const lose = r.losers.map((l) => `<li class="dim"><span>${esc(l.name)}</span><span class="r small">Waitlisted for the next catch</span></li>`).join("");
+    card(6, r.mode === "auction" ? "Auction" : "Fixed price", `<span class="badge ${r.mode}">${r.mode === "auction" ? "High demand" : "Normal demand"}</span>`,
+      `<p class="small">${esc(r.rule)}</p><ul class="rows">${win}${lose}</ul>${cy(r.cypher)}`, "Clean, pack and print QR codes");
+  },
+  async () => {
+    const r = pack(st.catchId);
+    const el = card(7, `${r.packs.length} packs ready`, `<span class="small">Neelankarai → Porter</span>`,
+      `<p class="small">Each boneless pack gets a QR code. Tap a pack to see its journey.</p><div class="packs">${r.packs.map((p) => `<button class="pack" data-p="${esc(p.pack_id)}"><div class="wm">WhatThe<b>Fish</b></div><div class="qr">${qrSvg(p.pack_id)}</div><div class="num">${esc(p.customer)} · ${kg(p.qty_kg)}</div><div class="code">${esc(p.pack_id)}</div></button>`).join("")}</div>${cy(r.cypher)}`, "Show the graph");
+    el.querySelectorAll(".pack").forEach((b) => (b.onclick = () => showJourney(b.dataset.p)));
+  },
+  async () => {
+    const g = graphView(st.catchId);
+    const el = card(8, "One connected graph", "", `<div class="fig" id="gbox"></div><div class="legend" id="leg"></div><p class="small">${g.nodes.length} nodes and ${g.edges.length} relationships for this one catch, in RelateDB running in your browser.</p>
+      <div class="btns"><button class="btn alt" id="recall">If this catch goes bad: recall</button><button class="btn" id="again">Land another catch</button></div><div id="rout"></div>`, null);
+    drawGraph($("#gbox", el), $("#leg", el), g);
+    $("#recall", el).onclick = () => {
+      const rows = q(RECALL, { catch: st.catchId });
+      $("#rout", el).innerHTML = `<p class="small"><span class="badge old">Recall</span> One hop from the catch finds every pack and who to refund:</p><ul class="rows">${rows.map((p) => `<li><span>${esc(p.customer)}</span><span class="r small">${esc(p.channel)} · <span class="code">${esc(p.pack_id)}</span></span></li>`).join("")}</ul>${cy(RECALL)}`;
+    };
+    $("#again", el).onclick = () => { $("#start").scrollIntoView({ behavior: "smooth" }); };
+  },
+];
+
+async function run() {
+  try { $("#err").hidden = true; await steps[st.step++](); }
+  catch (e) { $("#err").textContent = "Something went wrong: " + e.message; $("#err").hidden = false; st.playing = false; }
+}
+function start(play) {
+  clearTimeout(st.timer);
+  $("#steps").innerHTML = "";
+  st = { catchId: null, step: 0, playing: play, timer: null };
+  run();
+}
+
+function qrSvg(text) {
+  const qr = qrcode(0, "M"); qr.addData("WhatTheFish trace " + text); qr.make();
+  const n = qr.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code for ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0B2530"/></svg>`;
+}
+
+function showJourney(id) {
+  const r = q1(TRACE, { pack: id });
+  if (!r) return;
+  const p = r.p.properties, c = r.c.properties, s = r.scan.properties;
+  const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "On its way");
+  const stepsJ = [
+    [`Caught by ${r.fisherman}`, `Boat ${r.boat}, ${r.kuppam}`, c.landed_at],
+    [`Landed at ${r.kuppam}`, `${c.raw_kg} kg whole ${r.species}`, c.landed_at],
+    [`Freshness ${s.freshness}/100 (${s.label})`, (s.mode === "ai" ? "AI photo check: " : "Slider score: ") + (s.reasons || []).join("; "), s.at],
+    ["Cleaned and filleted", `${r.cleaner}, boneless`, p.packed_at],
+    [`Packed for ${r.customer}`, `${p.qty_kg} kg at ${rupee(p.price_per_kg)}/kg`, p.packed_at],
+    [`Out for delivery via ${r.courier}`, `To ${r.area}`, null],
+  ];
+  const j = $("#journey");
+  j.innerHTML = `<div class="btns" style="margin-top:20px"><button class="btn alt" id="back">← Back to the catch</button></div>
+    <section class="card"><div class="label">Boneless fillet</div><div class="big" style="margin:6px 0">${esc(r.species)}</div>
+    <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(p.price_per_kg)}/kg</div>
+    <div style="margin-top:12px"><span class="badge ${esc(s.label).replace(" ", "-")}">Freshness ${s.freshness}/100 · ${esc(s.label)}</span></div>
+    <div class="code" style="margin-top:12px">${esc(id)}</div></section>
+    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 0 ? `<img class="fishpic" src="${photos[c.id] || "./fish.jpg"}" alt="The ${esc(r.species)} from this catch" onerror="this.remove()">` : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
+    <section class="card"><h2>Our promise</h2><p class="small">If it doesn't feel fresh, tell us. No-questions refund, or your next fish is free.</p></section>`;
+  $("#main").hidden = true; j.hidden = false; window.scrollTo(0, 0);
+  $("#back").onclick = () => { j.hidden = true; $("#main").hidden = false; $(`[data-p="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); };
+}
+
+// ---------------------------------------------------------------- graph drawing
+const STYLE = { Catch: ["var(--ice)", "var(--ink)", 16], Customer: ["var(--seatint)", "var(--sea)", 9], Pack: ["var(--sea)", "var(--sea)", 8], Scan: ["var(--seatint)", "var(--sea)", 11], Species: ["var(--card)", "var(--sea)", 11], _: ["var(--card)", "var(--muted)", 10] };
+function drawGraph(box, leg, g) {
+  const ro = new ResizeObserver(() => {
+    const W = box.clientWidth, H = box.clientHeight;
+    const N = g.nodes.map((n, i) => ({ ...n, x: W / 2 + Math.cos(i * 2.4) * W * 0.3, y: H / 2 + Math.sin(i * 2.4) * H * 0.3, vx: 0, vy: 0 }));
+    const by = new Map(N.map((n) => [n.id, n]));
+    const L = g.edges.map((e) => ({ s: by.get(e.s), t: by.get(e.t) })).filter((l) => l.s && l.t);
+    const ctr = N.find((n) => n.type === "Catch");
+    const rep = 3200 * (W * H) / (380 * 440);
+    for (let it = 0; it < 400; it++) {
+      const a = 1 - it / 400;
+      for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) {
+        const p = N[i], o = N[j]; let dx = o.x - p.x, dy = o.y - p.y; const d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2), f = (rep / d2) * a;
+        dx /= d; dy /= d; p.vx -= dx * f; p.vy -= dy * f; o.vx += dx * f; o.vy += dy * f;
+      }
+      for (const l of L) { const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1, k = ((d - Math.min(W, H) * 0.24) / d) * 0.06 * a; l.s.vx += dx * k; l.s.vy += dy * k; l.t.vx -= dx * k; l.t.vy -= dy * k; }
+      for (const n of N) {
+        n.vx += (W / 2 - n.x) * 0.002 * a; n.vy += (H / 2 - n.y) * 0.002 * a;
+        if (n === ctr) { n.x = W / 2; n.y = H / 2; continue; }
+        n.x = Math.max(40, Math.min(W - 40, n.x + n.vx)); n.y = Math.max(22, Math.min(H - 28, n.y + n.vy)); n.vx *= 0.6; n.vy *= 0.6;
+      }
+    }
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of this catch">`;
+    for (const l of L) s += `<line x1="${l.s.x.toFixed(1)}" y1="${l.s.y.toFixed(1)}" x2="${l.t.x.toFixed(1)}" y2="${l.t.y.toFixed(1)}" stroke="var(--muted)" stroke-opacity=".45"/>`;
+    for (const n of N) {
+      const [f, k, r] = STYLE[n.type] || STYLE._;
+      s += `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${f}" stroke="${k}" stroke-width="1.5"><title>${esc(n.type)}: ${esc(n.label)}</title></circle>`;
+      if (n.type !== "Pack") s += `<text x="${n.x.toFixed(1)}" y="${(n.y + r + 12).toFixed(1)}" text-anchor="middle" font-family="var(--sans)" font-size="11" font-weight="${n.type === "Catch" ? 700 : 500}" fill="var(--ink)">${esc(n.label)}</text>`;
+    }
+    box.innerHTML = s + "</svg>";
+  });
+  ro.observe(box);
+  const order = ["Fisherman", "Boat", "Kuppam", "Catch", "Scan", "Species", "Customer", "Pack", "Cleaner", "Courier"];
+  leg.innerHTML = [...new Set(g.nodes.map((n) => n.type))].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((t) => { const [f, k] = STYLE[t] || STYLE._; return `<span><i style="background:${f};border-color:${k}"></i>${t}</span>`; }).join("");
+}
+
+// ---------------------------------------------------------------- Ask the graph
+const PRESETS = [
+  ["Who wants grouper?", "MATCH (c:Customer)-[w:WANTS]->(s:Species {key: 'grouper'})\nRETURN c.name AS customer, w.max_price AS max_price, w.any_price AS any_price, w.qty_kg AS kg\nORDER BY max_price DESC"],
+  ["Boats and kuppams", "MATCH (f:Fisherman)-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam)\nRETURN f.name AS fisherman, b.name AS boat, k.name AS kuppam"],
+  ["Every pack's story", "MATCH (p:Pack)-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat), (p)-[:FOR]->(cu:Customer)\nRETURN p.id AS pack, cu.name AS customer, b.name AS boat, c.id AS catch"],
+  ["Catches today", "MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species)\nRETURN c.id AS catch, b.name AS boat, s.english AS fish, c.raw_kg AS kg, c.status AS status"],
+  ["Count everything", "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS count ORDER BY count DESC"],
+];
+function runQuery() {
+  const out = $("#qout");
+  try {
+    const r = JSON.parse(db.execute($("#q").value, null, { readOnly: true }));
+    if (r.error) { out.innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+    if (!r.rows.length) { out.innerHTML = `<p class="small">No rows. Land a catch first if you're asking about catches or packs.</p>`; return; }
+    const cols = r.columns, fmt = (v) => (v && typeof v === "object" ? (v.kind === "node" ? v.labels.join(":") + " " + JSON.stringify(v.properties) : JSON.stringify(v)) : String(v));
+    out.innerHTML = `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.rows.slice(0, 50).map((row) => `<tr>${cols.map((c) => `<td>${esc(fmt(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small">${r.rows.length} row${r.rows.length === 1 ? "" : "s"}. Read-only: this box can't change the graph.</p>`;
+  } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+// ---------------------------------------------------------------- boot
+$("#fr").oninput = () => { $("#frv").textContent = $("#fr").value; };
+$("#photo").onchange = () => { $("#demoWrap").hidden = !!(sample && $("#photo").files[0]); };
+$("#go").onclick = () => start(false);
+$("#play").onclick = () => start(true);
+$("#run").onclick = runQuery;
+$("#reset").onclick = (e) => { e.preventDefault(); seed(); $("#steps").innerHTML = ""; $("#qout").innerHTML = ""; $("#start").classList.add("cur"); $("#journey").hidden = true; $("#main").hidden = false; window.scrollTo(0, 0); };
+$("#presets").innerHTML = PRESETS.map(([n], i) => `<button data-i="${i}">${esc(n)}</button>`).join("");
+$("#presets").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("#q").value = PRESETS[b.dataset.i][1]; runQuery(); };
+$("#q").value = PRESETS[0][1];
+
+(async () => {
+  try {
+    await init();
+    db = new RelateDb();
+    seed();
+    $("#boat").innerHTML = q("MATCH (f:Fisherman)-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam) RETURN b.id AS id, b.name AS name, f.name AS f, k.name AS k ORDER BY b.id").map((b) => `<option value="${esc(b.id)}">${esc(b.name)} · ${esc(b.f)} · ${esc(b.k)}</option>`).join("");
+    $("#species").innerHTML = speciesList().map((s) => `<option value="${esc(s.key)}"${s.key === "grouper" ? " selected" : ""}>${esc(s.english)} · ${esc(s.tamil)}</option>`).join("");
+    const e = $("#engine"); e.classList.add("on"); e.querySelector("span").textContent = "RelateDB running in your browser";
+    $("#go").disabled = $("#play").disabled = $("#run").disabled = false;
+  } catch (err) {
+    $("#engine span").textContent = "RelateDB couldn't start in this browser"; $("#err").textContent = String(err.message || err); $("#err").hidden = false;
+  }
+  $("#photoWrap").hidden = false; // standalone copy: no AI check, the slider sets freshness
+})();
+}
+</script>
+
+</body>
+</html>
