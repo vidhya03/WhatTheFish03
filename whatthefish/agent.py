@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from . import vision
 from .graph import connect, lock, q, q1
 
-FRESHNESS_GATE = 60  # below this the catch is rejected and nobody is offered it
+FRESHNESS_GATE = 90  # below 90 is not advisable to sell: the catch is rejected and nobody is offered it
 PORTION_KG = 0.5
 
 

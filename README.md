@@ -13,7 +13,7 @@ In Chennai, fish is sold from tents on the shore. Buyers don't know how old it i
 One catch, followed end to end:
 
 1. **Land.** A boat from Kottivakkam lands 10 kg of grouper. A `Catch` node is linked to the boat, the fisherman and the kuppam.
-2. **Scan.** A photo is checked by a vision model: species chosen from a fixed local list (English and Tamil names) and a freshness score with visible reasons. Below 60, the catch is rejected and nobody is offered it.
+2. **Scan.** A photo is checked by a vision model: species chosen from a fixed local list (English and Tamil names) and a freshness score with visible reasons. 95–100 is fresh and 90–94 is good; below 90 the catch is rejected and nobody is offered it.
 3. **Match.** The graph finds who asked for this fish, who bought it before and how they rated it, and who is open to trying something new, then notifies each person on their own channel (app, WhatsApp, SMS, phone call).
 4. **Yield.** Grouper loses about 60% as head and bones, so 10 kg whole becomes 4 kg of boneless fillet: 8 portions of 0.5 kg.
 5. **Allocate.** If there's enough fish, everyone pays the fixed price. If not, a short auction: "price doesn't matter" customers first, then the highest limit wins, and all winners pay one clearing price (highest losing bid + ₹10). Others are waitlisted for the next catch.

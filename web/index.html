@@ -54,8 +54,8 @@ input[type=range]{width:100%;accent-color:var(--sea);height:32px}
 .btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--seatint);outline-offset:2px}
 .badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font:700 13px/18px var(--sans);white-space:nowrap}
 .fresh{background:var(--seatint);color:var(--sea)}
-.slightly-old,.auction{background:var(--ambertint);color:var(--amber)}
-.old,.rejected{background:var(--redtint);color:var(--red)}
+.good,.auction{background:var(--ambertint);color:var(--amber)}
+.not-fresh,.old,.rejected{background:var(--redtint);color:var(--red)}
 .fixed,.neutral{background:var(--ice);color:var(--ink)}
 .chip{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font:500 12px/16px var(--sans);color:var(--muted);white-space:nowrap}
 .rows{list-style:none;margin:0;padding:0}
@@ -128,9 +128,9 @@ footer a{color:var(--sea);font-weight:700}
         <label class="field"><span class="label">Whole weight (kg)</span><input id="kg" type="number" min="1" max="200" step="0.5" value="10" inputmode="decimal"></label>
         <label class="field full" id="photoWrap" hidden><span class="label">Photo of the fish (optional)</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
           <span class="small">The photo appears on each pack's journey page.</span></label>
-        <label class="field full" id="demoWrap"><span class="label">Freshness score without a photo: <span class="num" id="frv">88</span>/100</span>
-          <input id="fr" type="range" min="30" max="100" value="88">
-          <span class="small">Try below 60 to see a catch get rejected, or 60–79 for "slightly old".</span></label>
+        <label class="field full" id="demoWrap"><span class="label">Freshness score without a photo: <span class="num" id="frv">97</span>/100</span>
+          <input id="fr" type="range" min="70" max="100" value="97">
+          <span class="small">We sell only fish scoring 90 or more: 95–100 is fresh, 90–94 is good. Try below 90 to see a catch get rejected.</span></label>
       </div>
       <div class="btns">
         <button class="btn" id="go" disabled>Land the catch</button>
@@ -167,7 +167,7 @@ const rupee = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const kg = (n) => Math.round(n * 100) / 100 + " kg";
 const now = () => new Date().toISOString().slice(0, 19) + "Z";
 const rid = (p) => p + "-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
-const GATE = 60, PORTION = 0.5;
+const GATE = 90, PORTION = 0.5; // below 90 is not advisable to sell
 
 // ---------------------------------------------------------------- sample data (same as the Python app)
 const KUPPAMS = [["Urur Kuppam", 13.0003, 80.2712], ["Thiruvanmiyur", 12.983, 80.264], ["Kottivakkam", 12.9667, 80.26], ["Palavakkam", 12.958, 80.258], ["Neelankarai", 12.949, 80.256], ["Injambakkam", 12.918, 80.252]];
@@ -223,7 +223,7 @@ CREATE (c)-[:HAS_SCAN]->(scan:Scan {id: $id, freshness: $fr, label: $label,
         confidence: $conf, mode: $mode, at: $at, reasons: $reasons})-[:IDENTIFIED_AS]->(s)
 MERGE (c)-[:OF_SPECIES]->(s)
 SET c.status = CASE WHEN $fr >= $gate THEN 'scanned' ELSE 'rejected' END`;
-const band = (n) => (n >= 80 ? "fresh" : n >= 60 ? "slightly old" : "old");
+const band = (n) => (n >= 95 ? "fresh" : n >= 90 ? "good" : "not fresh");
 function scanSave(catchId, r) {
   q(SCAN, { catch: catchId, sp: r.species_key, id: rid("SCAN"), fr: r.freshness, label: r.label, conf: r.confidence, mode: r.mode, at: now(), reasons: r.reasons, gate: GATE });
   const s = speciesList().find((x) => x.key === r.species_key);
@@ -341,7 +341,7 @@ async function aiScan(file, declared) {
 1. Identify the species. Choose ONLY from this list (key: English (Tamil)):
 ${list}
 If none fit, use "unknown".
-2. Score freshness from 0 to 100 using visible signs only: clear bulging eyes, bright red gills, shiny skin with tight scales, firm body, no dull or sunken areas. 80-100 fresh, 60-79 slightly old, below 60 old.
+2. Score freshness from 0 to 100 using visible signs only: clear bulging eyes, bright red gills, shiny skin with tight scales, firm body, no dull or sunken areas. 95-100 fresh, 90-94 good, below 90 not fresh. Be strict: dull eyes, brown gills or soft flesh mean below 90.
 Reply with only JSON: {"species_key": "...", "confidence": 0.0-1.0, "freshness": 0-100, "reasons": ["short visible sign", "..."]}`, { images: [file] });
   const keys = new Set(sp.map((s) => s.key));
   const score = Math.max(0, Math.min(100, Math.round(Number(out.freshness) || 0)));

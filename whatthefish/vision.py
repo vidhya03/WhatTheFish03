@@ -25,15 +25,16 @@ If none fit, use "unknown".
 
 2. Score freshness from 0 to 100 using visible signs only: clear bulging eyes,
 bright red gills, shiny skin with tight scales, firm body, no dull or sunken areas.
-80-100 = fresh, 60-79 = slightly old, below 60 = old.
+95-100 = fresh, 90-94 = good, below 90 = not fresh.
+Be strict: dull eyes, brown gills or soft flesh mean below 90.
 
 Reply with JSON only, no other text:
 {{"species_key": "...", "confidence": 0.0-1.0, "freshness": 0-100,
-  "label": "fresh" | "slightly old" | "old", "reasons": ["short visible sign", "..."]}}"""
+  "label": "fresh" | "good" | "not fresh", "reasons": ["short visible sign", "..."]}}"""
 
 
 def _label(score):
-    return "fresh" if score >= 80 else "slightly old" if score >= 60 else "old"
+    return "fresh" if score >= 95 else "good" if score >= 90 else "not fresh"
 
 
 def demo_scan(declared_key):
@@ -41,7 +42,7 @@ def demo_scan(declared_key):
         "mode": "demo",
         "species_key": declared_key,
         "confidence": 0.9,
-        "freshness": 88,
+        "freshness": 97,
         "label": "fresh",
         "reasons": [
             "No photo analysed, sample score shown",

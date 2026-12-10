@@ -61,8 +61,8 @@ select, input[type=number], input[type=file] { width: 100%; font: 500 16px/22px 
 .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-pill); padding: 4px 12px;
   font: 700 13px/18px var(--sans); }
 .badge.fresh { background: var(--sea-tint); color: var(--sea); }
-.badge.slightly-old, .badge.auction { background: var(--amber-tint); color: var(--amber); }
-.badge.old, .badge.rejected { background: var(--red-tint); color: var(--red); }
+.badge.good, .badge.auction { background: var(--amber-tint); color: var(--amber); }
+.badge.not-fresh, .badge.old, .badge.rejected { background: var(--red-tint); color: var(--red); }
 .badge.fixed, .badge.neutral { background: var(--ice); color: var(--ink); }
 .chip { display: inline-block; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 2px 8px; font: 500 12px/16px var(--sans); color: var(--ink-muted); }
 
