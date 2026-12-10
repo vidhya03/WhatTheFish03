@@ -8,12 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 [hidden]{display:none!important}
-/* VOICE everyday product: a fish trace app, clean and trustworthy
-   IDEA a clean steel counter at dawn: every step of one catch, checked and labelled
-   PICTURE the live step cards, ending in the drawn graph of this catch
-   COLOUR ice white ground, ink, one sea green, amber and red only for freshness bands
+/* VOICE everyday product: a fish marketplace app, clean and trustworthy
+   IDEA a clean steel counter at dawn: every catch checked, labelled and traced
+   PICTURE the app screens themselves: the fisherman's trip, the customer's fresh catch, the operator's orders
+   COLOUR ice white ground, ink, one sea green, amber and red only for warnings and freshness bands
    TYPE Plus Jakarta Sans + JetBrains Mono for trace codes
-   LAYOUT one column of steps under the header on every width; graph and query box below */
+   LAYOUT tabs for the three sides under the header; one column of cards on every width */
 :root{color-scheme:light dark;
 --bg:light-dark(#F4F9FB,#08161C);--card:light-dark(#FFFFFF,#0F242C);--ice:light-dark(#CDE9F2,#1E4553);--line:light-dark(#D3E3E9,#1F3842);
 --ink:light-dark(#0B2530,#E8F4F7);--muted:light-dark(#48626D,#9DB6BF);--sea:light-dark(#0B7A5E,#3CC8A0);--seatint:light-dark(#D4F0E6,#12372E);--onsea:light-dark(#FFFFFF,#04140F);
@@ -27,10 +27,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);ov
 .wordmark{font:800 32px/1.05 var(--sans);letter-spacing:-.02em;margin:0}
 .wordmark b{color:var(--sea);font-weight:800}
 .tag{color:var(--muted);font-size:15px;margin:6px 0 0}
-.engine{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:500;color:var(--muted)}
+.engine{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:500;color:var(--muted)}
 .engine i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
 .engine.on i{background:var(--sea)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:18px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:700 14px/18px var(--sans);padding:10px 4px;border-radius:10px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--sea);color:var(--onsea)}
+.guide{margin:14px 0 0;padding:0 0 0 20px;color:var(--muted);font-size:14px}
 h2{font:700 20px/1.3 var(--sans);margin:0}
+h3{font:700 16px/1.3 var(--sans);margin:0}
 .small{font-size:13px;line-height:18px;color:var(--muted)}
 .label{font-size:13px;font-weight:700;color:var(--muted)}
 .code{font:500 13px/18px var(--mono);color:var(--muted);overflow-wrap:anywhere}
@@ -41,17 +46,27 @@ h2{font:700 20px/1.3 var(--sans);margin:0}
 .head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .head .r{margin-left:auto}
 .no{width:28px;height:28px;border-radius:50%;background:var(--ice);display:inline-grid;place-items:center;font:700 13px/1 var(--sans);flex:none}
+.who{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--ice);display:grid;place-items:center;font:800 18px/1 var(--sans);flex:none}
+.who .r{margin-left:auto}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.person{appearance:none;font:inherit;color:inherit;text-align:left;display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;min-height:56px}
+.person .avatar{width:36px;height:36px;font-size:15px}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .full{grid-column:1/-1}
 .field{display:grid;gap:6px}
 select,input[type=number],input[type=file],textarea{width:100%;font:500 16px/22px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 textarea{font:500 14px/20px var(--mono);min-height:96px;resize:vertical}
 input[type=range]{width:100%;accent-color:var(--sea);height:32px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--sea);flex:none}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{appearance:none;border:0;border-radius:999px;background:var(--sea);color:var(--onsea);font:700 16px/20px var(--sans);padding:13px 20px;cursor:pointer;min-height:44px}
 .btn.alt{background:transparent;color:var(--sea);box-shadow:inset 0 0 0 1.5px var(--sea)}
+.btn.sm{font-size:14px;padding:9px 14px;min-height:40px}
+.btn.warn{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
 .btn:disabled{opacity:.45;cursor:default}
-.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--seatint);outline-offset:2px}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.tabs button:focus-visible,.person:focus-visible{outline:3px solid var(--seatint);outline-offset:2px}
+.link{appearance:none;border:0;background:none;color:var(--sea);font:700 14px/20px var(--sans);padding:8px 0;cursor:pointer}
 .badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font:700 13px/18px var(--sans);white-space:nowrap}
 .fresh{background:var(--seatint);color:var(--sea)}
 .good,.auction{background:var(--ambertint);color:var(--amber)}
@@ -80,6 +95,19 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .pack .qr svg{display:block;width:100%;height:auto}
 .wm{font:800 14px/18px var(--sans);letter-spacing:-.01em}
 .wm b{color:var(--sea)}
+.offer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.offer:first-of-type{border-top:0;padding-top:0}
+.thumb{width:96px;height:96px;border-radius:12px;object-fit:cover;background:var(--ice);display:grid;place-items:center;font:800 26px/1 var(--sans);color:var(--sea)}
+.offer .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.offer .btns{margin-top:8px}
+.mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--seatint);color:var(--sea);font:700 14px/20px var(--sans);margin-top:8px}
+.mine .link{padding:0;color:var(--sea);text-decoration:underline}
+.pref{display:grid;grid-template-columns:auto minmax(0,1fr) 92px 104px;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pref:first-child{border-top:0}
+.pref .opt{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--muted)}
+.pref .opt label{display:inline-flex;gap:6px;align-items:center}
+.pref:not(.on) .p-qty,.pref:not(.on) .max,.pref:not(.on) .opt{display:none}
+.pref select,.pref input[type=number]{padding:8px;font-size:15px}
 .fig{position:relative;height:440px;border-radius:8px;background:var(--bg);overflow:hidden}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .fig svg text{paint-order:stroke;stroke:var(--bg);stroke-width:3px}
@@ -95,6 +123,9 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .timeline .t{font-weight:700}
 .trip{position:relative;aspect-ratio:600/220;border-radius:12px;overflow:hidden;background:var(--bg);border:1px solid var(--line);margin-bottom:12px}
 .trip svg{position:absolute;inset:0;width:100%;height:100%}
+.sea-live{display:flex;align-items:center;gap:10px;padding:14px;border-radius:12px;background:var(--ice);margin-bottom:12px}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--sea);box-shadow:0 0 0 0 var(--sea);animation:pulse 1.6s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 12px transparent}}
 .fishpic{display:block;width:100%;max-width:480px;max-height:320px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:10px 0 4px;background:var(--bg)}
 .clip{margin:6px 0 4px}
 .clip summary{cursor:pointer;font:700 13px/18px var(--sans);color:var(--sea)}
@@ -106,22 +137,40 @@ th{color:var(--muted);font-weight:700}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .presets button{appearance:none;font:500 13px/18px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
 .err{color:var(--red);font-weight:700}
+.ok{color:var(--sea);font-weight:700}
+.empty{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:14px}
 footer{margin-top:32px;text-align:center}
 footer a{color:var(--sea);font-weight:700}
-@media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}.stat .v{font-size:16px}.fig{height:400px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}.stat .v{font-size:16px}.fig{height:400px}.tabs button{font-size:13px}.pref{grid-template-columns:auto minmax(0,1fr) 84px}.pref .max{grid-column:2/-1}.offer{grid-template-columns:72px minmax(0,1fr)}.thumb{width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
 </style>
-
 </head>
 <body>
 <main class="wrap" id="app">
   <header>
     <p class="wordmark">WhatThe<b>Fish</b></p>
-    <p class="tag">Follow one catch from a Chennai kuppam to the customer's door. Every step reads and writes a RelateDB graph running right here in your browser.</p>
+    <p class="tag">Same-day boneless fish, traced from Chennai's boats to your plate. Every screen reads and writes a RelateDB graph running right here in your browser.</p>
     <span class="engine" id="engine"><i></i><span>Starting RelateDB…</span></span>
   </header>
 
-  <section id="main">
+  <nav class="tabs" role="tablist" aria-label="Who is using the app">
+    <button role="tab" data-v="fisherman" aria-selected="true">Fisherman</button>
+    <button role="tab" data-v="customer" aria-selected="false">Customer</button>
+    <button role="tab" data-v="operator" aria-selected="false">Operator</button>
+    <button role="tab" data-v="story" aria-selected="false">Whole story</button>
+  </nav>
+  <ol class="guide" id="guide">
+    <li>As a <b>fisherman</b>: go fishing, come back and post your catch.</li>
+    <li>As a <b>customer</b>: see the fresh catch that matches your preferences and order.</li>
+    <li>As the <b>operator</b>: close orders, then clean and pack with QR codes.</li>
+    <li>Back as the customer: open your pack's QR journey.</li>
+  </ol>
+
+  <section id="v-fisherman" class="view"></section>
+  <section id="v-customer" class="view" hidden></section>
+  <section id="v-operator" class="view" hidden></section>
+
+  <section id="v-story" class="view" hidden>
     <section class="card cur" id="start">
       <div class="head"><span class="no">1</span><h2>A boat goes out fishing</h2></div>
       <div class="fields">
@@ -135,11 +184,9 @@ footer a{color:var(--sea);font-weight:700}
         <label class="field"><span class="label">GPS from</span><select id="gps"><option value="phone">Fisherman's phone</option><option value="tag">Boat GPS tag</option></select></label>
         <label class="field"><span class="label">Fish (declared)</span><select id="species"></select></label>
         <label class="field"><span class="label">Whole weight (kg)</span><input id="kg" type="number" min="1" max="200" step="0.5" value="10" inputmode="decimal"></label>
-        <label class="field full" id="photoWrap" hidden><span class="label">Photo of the fish (optional)</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-          <span class="small">The photo appears on each pack's journey page.</span></label>
-        <label class="field full" id="demoWrap"><span class="label">Freshness score without a photo: <span class="num" id="frv">97</span>/100</span>
-          <input id="fr" type="range" min="70" max="100" value="97">
-          <span class="small">We sell only fish scoring 90 or more: 95–100 is fresh, 90–94 is good. Try below 90 to see a catch get rejected.</span></label>
+        <label class="field"><span class="label">Freshness score: <span class="num" id="frv">97</span>/100</span>
+          <input id="fr" type="range" min="70" max="100" value="97"></label>
+        <p class="small full">We sell only fish scoring 90 or more: 95–100 is fresh, 90–94 is good. Try below 90 to see a catch get rejected.</p>
       </div>
       <div class="btns">
         <button class="btn" id="go" disabled>Track the trip</button>
@@ -148,20 +195,20 @@ footer a{color:var(--sea);font-weight:700}
       <p class="err" id="err" hidden></p>
     </section>
     <div id="steps"></div>
+  </section>
 
-    <section class="card" id="ask">
-      <div class="head"><h2>Ask the graph</h2><span class="small r">Cypher, run live in the browser</span></div>
-      <div class="presets" id="presets"></div>
-      <textarea id="q" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-      <div class="btns"><button class="btn" id="run" disabled>Run query</button></div>
-      <div id="qout" class="scroll" style="margin-top:12px"></div>
-    </section>
+  <section class="card" id="ask" hidden>
+    <div class="head"><h2>Ask the graph</h2><span class="small r">Cypher, run live in the browser</span></div>
+    <div class="presets" id="presets"></div>
+    <textarea id="q" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="btns"><button class="btn" id="run" disabled>Run query</button></div>
+    <div id="qout" class="scroll" style="margin-top:12px"></div>
   </section>
 
   <section id="journey" hidden></section>
 
   <footer class="small">
-    <p>Real ECR kuppams; boats, people and prices are sample data. The graph lives in this page and resets when you reload.</p>
+    <p>Real ECR kuppams; boats, people and prices are sample data. GPS tracks are simulated. The graph lives in this page and resets when you reload.</p>
     <p><a href="#" id="reset">Reset the graph</a> · <a href="https://github.com/vidhya03/WhatTheFish">Source on GitHub</a></p>
   </footer>
 </main>
@@ -171,20 +218,26 @@ footer a{color:var(--sea);font-weight:700}
 import init, { RelateDb } from "./relate/relate.js";
 {
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rupee = (n) => "₹" + Number(n).toLocaleString("en-IN");
 const kg = (n) => Math.round(n * 100) / 100 + " kg";
-const now = () => new Date().toISOString().slice(0, 19) + "Z";
+const iso = (d) => d.toISOString().slice(0, 19) + "Z";
+const now = () => iso(new Date());
+const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "On its way");
 const rid = (p) => p + "-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 const GATE = 90, PORTION = 0.5; // below 90 is not advisable to sell
+const TRIP_RULES = { minKm: 3, minHours: 2, maxHours: 18 };
+const SIM_HOURS = 5.5; // demo: a trip that is too short to be real is fast-forwarded to this
 
-// ---------------------------------------------------------------- sample data (same as the Python app)
+// ---------------------------------------------------------------- sample data
 const KUPPAMS = [["Urur Kuppam", 13.0003, 80.2712], ["Thiruvanmiyur", 12.983, 80.264], ["Kottivakkam", 12.9667, 80.26], ["Palavakkam", 12.958, 80.258], ["Neelankarai", 12.949, 80.256], ["Injambakkam", 12.918, 80.252]];
-const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200]];
+const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200], ["mackerel", "Mackerel", "Kaanangeluthi", 0.45, 450], ["anchovy", "Anchovy", "Nethili", 0.4, 400], ["salmon", "Indian salmon", "Kaala", 0.4, 1100]];
 const FISHERMEN = [["F1", "Murugan", "B1", "Kadal Rani", "Kottivakkam"], ["F2", "Selvam", "B2", "Velankanni", "Urur Kuppam"], ["F3", "Raja", "B3", "Thangam", "Palavakkam"], ["F4", "Kumar", "B4", "Annai", "Injambakkam"]];
-const CUSTOMERS = [["C01", "Priya", "Adyar", "WhatsApp", false, 0, "2026-11-20"], ["C02", "Arjun", "Besant Nagar", "App", false, 0, "2026-11-21"], ["C03", "Lakshmi", "Thiruvanmiyur", "Phone call", false, 0, "2026-11-22"], ["C04", "Karthik", "Velachery", "SMS", false, 0, "2026-11-22"], ["C05", "Meena", "Palavakkam", "WhatsApp", true, 0.5, "2026-11-23"], ["C06", "Rahul", "OMR", "App", false, 0, "2026-11-24"], ["C07", "Divya", "Neelankarai", "WhatsApp", true, 0.5, "2026-11-25"], ["C08", "Suresh", "Injambakkam", "Phone call", false, 0, "2026-11-25"], ["C09", "Anitha", "Kottivakkam", "SMS", false, 0, "2026-11-26"], ["C10", "Vikram", "Adyar", "App", false, 0, "2026-11-27"]];
-const WANTS = [["C01", "grouper", 1000, 1500, false, 1], ["C02", "grouper", 0, 0, true, 0.5], ["C03", "grouper", 900, 1200, false, 1], ["C04", "grouper", 1100, 1400, false, 0.5], ["C05", "snapper", 700, 900, false, 0.5], ["C06", "seer", 0, 0, true, 1], ["C06", "grouper", 1000, 1300, false, 1], ["C08", "grouper", 950, 1100, false, 0.5], ["C09", "trevally", 600, 800, false, 1], ["C10", "snapper", 0, 0, true, 1]];
-const BOUGHT = [["C01", "grouper", 3, 5], ["C03", "snapper", 2, 4], ["C06", "seer", 4, 5], ["C07", "grouper", 1, 5], ["C09", "trevally", 5, 4]];
+const CUSTOMERS = [["C11", "Vidhya", "Thiruvanmiyur", "WhatsApp", false, 0, "2026-11-19"], ["C01", "Priya", "Adyar", "WhatsApp", false, 0, "2026-11-20"], ["C02", "Arjun", "Besant Nagar", "App", false, 0, "2026-11-21"], ["C03", "Lakshmi", "Thiruvanmiyur", "Phone call", false, 0, "2026-11-22"], ["C04", "Karthik", "Velachery", "SMS", false, 0, "2026-11-22"], ["C05", "Meena", "Palavakkam", "WhatsApp", true, 0.5, "2026-11-23"], ["C06", "Rahul", "OMR", "App", false, 0, "2026-11-24"], ["C07", "Divya", "Neelankarai", "WhatsApp", true, 0.5, "2026-11-25"], ["C08", "Suresh", "Injambakkam", "Phone call", false, 0, "2026-11-25"], ["C09", "Anitha", "Kottivakkam", "SMS", false, 0, "2026-11-26"], ["C10", "Vikram", "Adyar", "App", false, 0, "2026-11-27"]];
+const WANTS = [["C11", "seer", 1200, 1600, false, 1], ["C11", "snapper", 800, 1000, false, 1], ["C11", "mackerel", 400, 600, false, 1], ["C11", "anchovy", 350, 500, false, 1], ["C11", "salmon", 1000, 1400, false, 1],
+  ["C01", "grouper", 1000, 1500, false, 1], ["C02", "grouper", 0, 0, true, 0.5], ["C03", "grouper", 900, 1200, false, 1], ["C04", "grouper", 1100, 1400, false, 0.5], ["C05", "snapper", 700, 900, false, 0.5], ["C06", "seer", 0, 0, true, 1], ["C06", "grouper", 1000, 1300, false, 1], ["C08", "grouper", 950, 1100, false, 0.5], ["C09", "trevally", 600, 800, false, 1], ["C10", "snapper", 0, 0, true, 1]];
+const BOUGHT = [["C11", "seer", 6, 5], ["C01", "grouper", 3, 5], ["C03", "snapper", 2, 4], ["C06", "seer", 4, 5], ["C07", "grouper", 1, 5], ["C09", "trevally", 5, 4]];
 
 // ---------------------------------------------------------------- RelateDB
 let db;
@@ -211,40 +264,59 @@ function seed() {
     q("MATCH (c:Customer {id: $cid}), (s:Species {key: $sp}) CREATE (c)-[:BOUGHT {times: $t, rating: $r}]->(s)", { cid, sp, t, r });
 }
 
-// ---------------------------------------------------------------- the pipeline (same Cypher as the Python app)
+// ---------------------------------------------------------------- trips (GPS-certified)
 const speciesList = () => q("MATCH (s:Species) RETURN s.key AS key, s.english AS english, s.tamil AS tamil, s.wastage AS wastage, s.base_price AS base_price ORDER BY s.english");
-const catchInfo = (id) => q1(`MATCH (b:Boat)-[:LANDED]->(c:Catch {id: $id}), (b)-[:BASED_AT]->(k:Kuppam), (f:Fisherman)-[:OWNS]->(b)
-OPTIONAL MATCH (c)-[:OF_SPECIES]->(s:Species)
-RETURN c AS c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil`, { id });
+const boatInfo = (boat) => q1("MATCH (f:Fisherman)-[:OWNS]->(b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam) RETURN b.name AS boat, f.name AS fisherman, k.name AS kuppam, k.lat AS lat, k.lng AS lng", { boat });
 
-// A trip is logged before the boat leaves; its GPS track certifies the boat really went fishing.
-const TRIP_RULES = { minKm: 3, minHours: 2, maxHours: 18 };
-const TRIP = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
-CREATE (b)-[:MADE]->(t:Trip {id: $id, departed_at: $dep, returned_at: $ret, gps: $gps,
-        lats: $lats, lngs: $lngs, max_km: $km, hours: $hours, certified: $ok,
-        outcome: $outcome})-[:DEPARTED_FROM]->(k)`;
-function trip(boat, scenario, gps) {
-  const k = q1("MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam) RETURN k.name AS name, k.lat AS lat, k.lng AS lng", { boat });
-  if (scenario === "nogps") return { kuppam: k.name, none: true };
-  const hours = scenario === "long" ? 26 : 5.5, ret = new Date(), dep = new Date(ret - hours * 3600e3);
-  const km = scenario === "nocatch" ? 8 : 9 + Math.round(Math.random() * 40) / 10, n = 14, lats = [], lngs = [];
+const TRIP_START = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam)
+CREATE (b)-[:MADE]->(t:Trip {id: $id, departed_at: $dep, gps: $gps, status: 'at_sea'})-[:DEPARTED_FROM]->(k)`;
+const TRIP_END = `MATCH (t:Trip {id: $id})
+SET t.returned_at = $ret, t.departed_at = $dep, t.lats = $lats, t.lngs = $lngs,
+    t.max_km = $km, t.hours = $hours, t.certified = $ok, t.status = 'back', t.outcome = $outcome`;
+
+function startTrip(boat, gps, depDate) {
+  const id = rid("TRIP");
+  q(TRIP_START, { boat, id, dep: iso(depDate || new Date()), gps });
+  return id;
+}
+function finishTrip(id, { hours, km, outcome = "returned" } = {}) {
+  const t = q1("MATCH (b:Boat)-[:MADE]->(t:Trip {id: $id})-[:DEPARTED_FROM]->(k:Kuppam) RETURN t, k.lat AS lat, k.lng AS lng", { id });
+  const ret = new Date();
+  let dep = new Date(t.t.properties.departed_at), h = hours ?? (ret - dep) / 3600e3, simulated = false;
+  if (hours == null && h < TRIP_RULES.minHours) { h = SIM_HOURS; simulated = true; }
+  h = Math.round(h * 10) / 10;
+  dep = new Date(ret - h * 3600e3);
+  km = km ?? 9 + Math.round(Math.random() * 40) / 10;
+  const n = 14, lats = [], lngs = [];
   for (let i = 0; i <= n; i++) {
     const f = Math.sin((Math.PI * i) / n), wob = Math.sin(i * 1.7) * 0.6;
-    lats.push(+(k.lat + (f * km * 0.35 + wob) / 111).toFixed(5));
-    lngs.push(+(k.lng + (f * km) / 108).toFixed(5));
+    lats.push(+(t.lat + (f * km * 0.35 + wob) / 111).toFixed(5));
+    lngs.push(+(t.lng + (f * km) / 108).toFixed(5));
   }
-  const ok = km >= TRIP_RULES.minKm && hours >= TRIP_RULES.minHours && hours <= TRIP_RULES.maxHours;
-  const id = rid("TRIP");
-  q(TRIP, { boat, id, dep: dep.toISOString().slice(0, 19) + "Z", ret: ret.toISOString().slice(0, 19) + "Z", gps, lats, lngs, km, hours, ok, outcome: scenario === "nocatch" ? "no_catch" : "returned" });
-  return { id, kuppam: k.name, gps, km, hours, ok, dep, ret, lats, lngs, lat0: k.lat, lng0: k.lng, cypher: TRIP };
+  const ok = km >= TRIP_RULES.minKm && h >= TRIP_RULES.minHours && h <= TRIP_RULES.maxHours;
+  q(TRIP_END, { id, ret: iso(ret), dep: iso(dep), lats, lngs, km, hours: h, ok, outcome });
+  return { simulated };
 }
+const tagNoCatch = (id) => q("MATCH (t:Trip {id: $id}) SET t.outcome = 'no_catch'", { id });
+const tripView = (id) => {
+  const r = q1("MATCH (b:Boat)-[:MADE]->(t:Trip {id: $id})-[:DEPARTED_FROM]->(k:Kuppam) RETURN t, k.name AS kuppam, k.lat AS lat0, k.lng AS lng0", { id });
+  const p = r.t.properties;
+  return { id, kuppam: r.kuppam, lat0: r.lat0, lng0: r.lng0, lats: p.lats || [], lngs: p.lngs || [], km: p.max_km, hours: p.hours, ok: p.certified, gps: p.gps, dep: new Date(p.departed_at), status: p.status, outcome: p.outcome };
+};
 
-const LAND = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam), (b)-[:MADE]->(t:Trip {id: $trip})
+// ---------------------------------------------------------------- catch, scan, offer, bids
+const catchInfo = (id) => q1(`MATCH (b:Boat)-[:LANDED]->(c:Catch {id: $id}), (b)-[:BASED_AT]->(k:Kuppam), (f:Fisherman)-[:OWNS]->(b)
+OPTIONAL MATCH (c)-[:OF_SPECIES]->(s:Species)
+RETURN c AS c, b.name AS boat, f.name AS fisherman, k.name AS kuppam, s.english AS species, s.tamil AS tamil, s.key AS skey, s.base_price AS base`, { id });
+
+const LAND = `MATCH (b:Boat {id: $boat})-[:BASED_AT]->(k:Kuppam), (b)-[:MADE]->(t:Trip {id: $trip, certified: true})
 CREATE (b)-[:LANDED]->(c:Catch {id: $id, raw_kg: $kg, declared: $sp,
                                 landed_at: $at, status: 'landed'})-[:AT]->(k)
 CREATE (c)-[:FROM_TRIP]->(t)
 SET t.outcome = 'catch'`;
 function land(boat, sp, rawKg, tripId) {
+  const t = tripId && q1("MATCH (:Boat {id: $boat})-[:MADE]->(t:Trip {id: $trip}) RETURN t.certified AS ok, t.outcome AS o", { boat, trip: tripId });
+  if (!t || !t.ok || t.o === "no_catch") throw new Error("No certified trip for this boat: the catch can't be landed or sold.");
   const id = rid("CATCH");
   q(LAND, { boat, id, kg: rawKg, sp, at: now(), trip: tripId });
   const i = catchInfo(id);
@@ -255,7 +327,7 @@ const SCAN = `MATCH (c:Catch {id: $catch}), (s:Species {key: $sp})
 CREATE (c)-[:HAS_SCAN]->(scan:Scan {id: $id, freshness: $fr, label: $label,
         confidence: $conf, mode: $mode, at: $at, reasons: $reasons})-[:IDENTIFIED_AS]->(s)
 MERGE (c)-[:OF_SPECIES]->(s)
-SET c.status = CASE WHEN $fr >= $gate THEN 'scanned' ELSE 'rejected' END`;
+SET c.status = CASE WHEN $fr >= $gate THEN 'scanned' ELSE 'rejected' END, c.freshness = $fr`;
 const band = (n) => (n >= 95 ? "fresh" : n >= 90 ? "good" : "not fresh");
 function scanSave(catchId, r) {
   q(SCAN, { catch: catchId, sp: r.species_key, id: rid("SCAN"), fr: r.freshness, label: r.label, conf: r.confidence, mode: r.mode, at: now(), reasons: r.reasons, gate: GATE });
@@ -263,6 +335,8 @@ function scanSave(catchId, r) {
   return { ...r, species: s.english, tamil: s.tamil, accepted: r.freshness >= GATE, cypher: SCAN };
 }
 
+// Offer the catch: everyone who asked for this species gets notified and an automatic order
+// from their saved range; customers open to new fish are notified and can order with a tap.
 const MATCH = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
 MATCH (cu:Customer)
 OPTIONAL MATCH (cu)-[w:WANTS]->(s)
@@ -271,18 +345,27 @@ WITH c, s, cu, w, b
 WHERE w IS NOT NULL OR cu.open_to_try = true
 RETURN cu.id AS id, cu.name AS name, cu.area AS area, cu.channel AS channel,
        w IS NOT NULL AS wants, w.any_price AS any_price, w.max_price AS max_price,
-       coalesce(w.qty_kg, cu.try_qty) AS qty_kg, b.times AS bought_times, b.rating AS rating`;
-function match(catchId) {
+       coalesce(w.qty_kg, cu.try_qty) AS qty_kg, b.times AS bought_times, b.rating AS rating,
+       s.base_price AS base`;
+const BID = `MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu})
+MERGE (cu)-[b:BID]->(c)
+SET b.qty_kg = $qty, b.max_price = $max, b.any_price = $anyp, b.auto = $auto, b.at = $at`;
+function placeBid(cu, catchId, qty, max, anyp, auto) { q(BID, { catch: catchId, cu, qty, max, anyp, auto, at: now() }); }
+const cancelBid = (cu, catchId) => q("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $catch}) DELETE b", { cu, catch: catchId });
+
+function offer(catchId, { acceptOpen = false } = {}) {
   const info = catchInfo(catchId);
   const offers = q(MATCH, { catch: catchId }).map((r) => {
     let reason = r.wants ? "Asked for " + info.species + (r.any_price ? ", price doesn't matter" : ", up to " + rupee(r.max_price) + "/kg") : "Open to trying new boneless fish";
     if (r.bought_times) reason += `; bought it ${r.bought_times}x before, rated ${r.rating}/5`;
     q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) MERGE (c)-[o:OFFERED_TO]->(cu) SET o.channel = $ch, o.reason = $reason, o.at = $at", { catch: catchId, cu: r.id, ch: r.channel, reason, at: now() });
+    if (r.wants) placeBid(r.id, catchId, r.qty_kg, r.any_price ? 0 : r.max_price, !!r.any_price, true);
+    else if (acceptOpen) placeBid(r.id, catchId, r.qty_kg, r.base, false, false);
     return { ...r, reason };
   });
   q("MATCH (c:Catch {id: $id}) SET c.status = 'offered'", { id: catchId });
   offers.sort((a, b) => (a.wants === b.wants ? (b.bought_times || 0) - (a.bought_times || 0) || a.name.localeCompare(b.name) : a.wants ? -1 : 1));
-  return { offers, cypher: MATCH };
+  return { offers, cypher: MATCH + "\n\n// then, for each customer who asked for this fish:\n" + BID };
 }
 
 const YIELD = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
@@ -291,34 +374,31 @@ SET c.fillet_kg = round(c.raw_kg * (1 - s.wastage), 2),
 RETURN c.raw_kg AS raw_kg, s.wastage AS wastage, c.fillet_kg AS fillet_kg, c.portions AS portions`;
 function computeYield(catchId) {
   const r = q1(YIELD, { catch: catchId, portion: PORTION });
-  const d = q1(`MATCH (c:Catch {id: $catch})-[:OFFERED_TO]->(cu:Customer)
-OPTIONAL MATCH (cu)-[w:WANTS]->(:Species)<-[:OF_SPECIES]-(c)
-RETURN sum(coalesce(w.qty_kg, cu.try_qty)) AS kg`, { catch: catchId });
+  const d = q1("MATCH (cu:Customer)-[b:BID]->(c:Catch {id: $catch}) RETURN sum(b.qty_kg) AS kg, count(cu) AS n", { catch: catchId });
   return { ...r, demand_kg: d.kg || 0, cypher: YIELD };
 }
 
 const BIDS = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
-MATCH (c)-[:OFFERED_TO]->(cu:Customer)
-OPTIONAL MATCH (cu)-[w:WANTS]->(s)
-RETURN cu.id AS id, cu.name AS name, coalesce(w.qty_kg, cu.try_qty) AS qty_kg,
-       coalesce(w.any_price, false) AS any_price,
-       CASE WHEN w IS NULL THEN s.base_price ELSE w.max_price END AS max_price,
-       cu.since AS since, s.base_price AS base_price, c.fillet_kg AS supply`;
+MATCH (cu:Customer)-[b:BID]->(c)
+RETURN cu.id AS id, cu.name AS name, b.qty_kg AS qty_kg, b.any_price AS any_price,
+       b.max_price AS max_price, cu.since AS since, s.base_price AS base_price, c.fillet_kg AS supply`;
 function allocate(catchId) {
+  q("MATCH (:Customer)-[r:WON|WAITLISTED]->(:Catch {id: $catch}) DELETE r", { catch: catchId });
   const bids = q(BIDS, { catch: catchId });
+  if (!bids.length) { q("MATCH (c:Catch {id: $id}) SET c.status = 'unsold'", { id: catchId }); return { mode: "none", winners: [], losers: [], rule: "No orders came in for this catch.", cypher: BIDS }; }
   const supply = bids[0].supply, base = bids[0].base_price;
   const demand = bids.reduce((a, b) => a + b.qty_kg, 0);
   const order = [...bids].sort((a, b) => (a.any_price !== b.any_price ? (a.any_price ? -1 : 1) : (b.max_price || 0) - (a.max_price || 0) || a.since.localeCompare(b.since)));
   const winners = [], losers = [];
   let left = supply;
-  for (const b of order) { if (b.qty_kg <= left + 1e-9) { winners.push(b); left = Math.round((left - b.qty_kg) * 100) / 100; } else losers.push(b); }
+  for (const b of order) { if (b.qty_kg <= left + 1e-9 && (b.any_price || b.max_price >= base)) { winners.push(b); left = Math.round((left - b.qty_kg) * 100) / 100; } else losers.push(b); }
   let mode, price, rule;
-  if (demand <= supply) { mode = "fixed"; price = base; rule = `Demand ${kg(demand)} ≤ supply ${kg(supply)}, so everyone pays the fixed ${rupee(base)}/kg.`; }
+  if (demand <= supply) { mode = "fixed"; price = base; rule = `Orders ${kg(demand)} ≤ fillet ${kg(supply)}, so everyone pays the fixed ${rupee(base)}/kg.`; }
   else {
     mode = "auction";
     const top = Math.max(base, ...losers.filter((l) => !l.any_price).map((l) => l.max_price));
     price = Math.max(base, top + 10);
-    rule = `Demand ${kg(demand)} > supply ${kg(supply)}, so it went to auction. Winners pay one clearing price: the highest losing bid + ₹10 = ${rupee(price)}/kg (never below ${rupee(base)}, never above a winner's own limit).`;
+    rule = `Orders ${kg(demand)} > fillet ${kg(supply)}, so it went to auction. Winners pay one clearing price: the highest losing bid + ₹10 = ${rupee(price)}/kg (never below ${rupee(base)}, never above a winner's own limit).`;
   }
   winners.forEach((w, i) => {
     w.price = w.any_price ? price : Math.min(price, w.max_price);
@@ -335,7 +415,7 @@ CREATE (p)-[:CUT_FROM]->(c), (p)-[:CLEANED_BY]->(cl), (p)-[:FOR]->(cu), (p)-[:SH
 function pack(catchId) {
   const ws = q("MATCH (cu:Customer)-[w:WON]->(c:Catch {id: $catch}) RETURN cu.id AS id, cu.name AS name, w.qty_kg AS qty_kg ORDER BY w.rank", { catch: catchId });
   const packs = ws.map((w) => { const id = rid("PACK"); q(PACK, { cu: w.id, catch: catchId, pack: id, at: now() }); return { pack_id: id, customer: w.name, qty_kg: w.qty_kg }; });
-  q("MATCH (c:Catch {id: $id}) SET c.status = 'packed'", { id: catchId });
+  if (packs.length) q("MATCH (c:Catch {id: $id}) SET c.status = 'packed'", { id: catchId });
   return { packs, cypher: PACK };
 }
 
@@ -353,7 +433,7 @@ function graphView(catchId) {
   const nodes = new Map(), edges = [], seen = new Set();
   const lab = { Species: "english", Catch: "id", Pack: "id", Scan: "label" };
   const add = (n) => { if (!nodes.has(n.id)) { const t = n.labels[0], p = n.properties; nodes.set(n.id, { id: n.id, type: t, label: t === "Scan" ? "Freshness " + p.freshness : t === "Trip" ? `Trip ${p.hours} h · ${p.max_km} km` : String(p[lab[t] || "name"] ?? p.name ?? p.id) }); } };
-  const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) RETURN c AS a, r AS r, m AS b", { id: catchId })
+  const rows = q("MATCH (c:Catch {id: $id})-[r]-(m) WHERE type(r) <> 'BID' RETURN c AS a, r AS r, m AS b", { id: catchId })
     .concat(q(`MATCH (c:Catch {id: $id})-[]-(m)-[r]-(x)
 WHERE NOT x:Catch AND NOT (x:Pack AND NOT (x)-[:CUT_FROM]->(c)) AND NOT (x:Scan AND NOT (c)-[:HAS_SCAN]->(x))
   AND type(r) IN ['OWNS','BASED_AT','FOR','CLEANED_BY','SHIPPED_VIA','IDENTIFIED_AS','LOCATED_AT','MADE']
@@ -366,7 +446,7 @@ RETURN m AS a, r AS r, x AS b`, { id: catchId }));
   return { nodes: [...nodes.values()], edges };
 }
 
-// ---------------------------------------------------------------- AI photo scan (optional)
+// ---------------------------------------------------------------- photo check
 let sample = null;
 async function aiScan(file, declared) {
   const sp = speciesList();
@@ -381,18 +461,292 @@ Reply with only JSON: {"species_key": "...", "confidence": 0.0-1.0, "freshness":
   const score = Math.max(0, Math.min(100, Math.round(Number(out.freshness) || 0)));
   const reasons = (Array.isArray(out.reasons) ? out.reasons : []).map(String).slice(0, 4);
   let key = String(out.species_key || "");
-  if (!keys.has(key)) { key = declared; reasons.push("Species not recognised; the fisherman's declaration is kept for confirmation"); }
+  if (!keys.has(key)) { key = declared; reasons.push("Species not recognised; the fisherman's declaration is kept"); }
   return { mode: "ai", species_key: key, confidence: Number(out.confidence) || 0, freshness: score, label: band(score), reasons };
 }
 const demoScan = (declared, score) => ({ mode: "demo", species_key: declared, confidence: 0.9, freshness: score, label: band(score), reasons: ["No photo analysed: score set with the slider", "Species taken from the fisherman's declaration"] });
+async function checkFish(catchId, file, declared, slider) {
+  if (file) photos[catchId] = URL.createObjectURL(file);
+  let r, note = "";
+  if (file && sample) { try { r = await aiScan(file, declared); } catch (e) { note = "The photo check didn't run, so the slider score was used."; } }
+  r = r || demoScan(declared, slider);
+  return { ...scanSave(catchId, r), note };
+}
 
-// ---------------------------------------------------------------- UI
+// ---------------------------------------------------------------- shared UI bits
+const photos = {}; // catch id -> photo the fisherman picked
 const cy = (c) => `<details class="cy"><summary>Show the Cypher</summary><pre>${esc(c.trim())}</pre></details>`;
-let st = { catchId: null, step: 0, playing: false, timer: null };
-const photos = {}; // catch id -> photo the fisherman picked, shown on the journey
+const initials = (n) => esc(n.slice(0, 1));
+function fishThumb(catchId, species, cls = "thumb") {
+  const src = photos[catchId] || (species === "Grouper" ? "./fish.jpg" : "");
+  return src ? `<img class="${cls}" src="${src}" alt="${esc(species)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${cls}',textContent:'${esc(species).slice(0, 1)}'}))">` : `<div class="${cls}">${esc(species).slice(0, 1)}</div>`;
+}
+function fishMedia(catchId, species) {
+  const own = photos[catchId], isSample = species === "Grouper";
+  if (!own && !isSample) return "";
+  let h = `<img class="fishpic" src="${own || "./fish.jpg"}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
+  if (isSample) h += `<details class="clip"><summary>Watch this grouper at the kuppam (22 s)</summary><video src="./catch.mp4" poster="./catch-poster.jpg" controls muted playsinline loop preload="none"></video></details>`;
+  return h;
+}
+function qrSvg(text) {
+  const qr = qrcode(0, "M"); qr.addData("WhatTheFish trace " + text); qr.make();
+  const n = qr.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code for ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0B2530"/></svg>`;
+}
+const packCard = (p) => `<button class="pack" data-p="${esc(p.pack_id)}"><div class="wm">WhatThe<b>Fish</b></div><div class="qr">${qrSvg(p.pack_id)}</div><div class="num">${esc(p.customer)} · ${kg(p.qty_kg)}</div><div class="code">${esc(p.pack_id)}</div></button>`;
+const bindPacks = (el) => $$(".pack", el).forEach((b) => (b.onclick = () => showJourney(b.dataset.p)));
+function tripMap(t) {
+  const W = 600, H = 220, pad = 30, xs = t.lngs.map((g) => (g - t.lng0) * 108), ys = t.lats.map((a) => (a - t.lat0) * 111);
+  const sx = (W - 2 * pad - 80) / Math.max(...xs, 1), mid = (Math.max(...ys) + Math.min(...ys)) / 2, x = (v) => 80 + v * sx, y = (v) => H / 2 - (v - mid) * sx;
+  const pts = xs.map((v, i) => `${x(v).toFixed(1)},${y(ys[i]).toFixed(1)}`).join(" ");
+  const far = xs.indexOf(Math.max(...xs));
+  return `<div class="trip"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="GPS track of the boat's trip">
+    <rect x="0" y="0" width="70" height="${H}" fill="var(--ambertint)"/><path d="M70 0 Q78 ${H / 2} 70 ${H}" fill="none" stroke="var(--line)" stroke-width="2"/>
+    <text x="10" y="20" font-size="12" fill="var(--muted)" font-family="var(--sans)">Shore</text>
+    <text x="${W - 10}" y="${H - 10}" font-size="12" fill="var(--muted)" font-family="var(--sans)" text-anchor="end">Bay of Bengal</text>
+    <polyline points="${pts}" fill="none" stroke="var(--sea)" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/>
+    ${xs.map((v, i) => `<circle cx="${x(v).toFixed(1)}" cy="${y(ys[i]).toFixed(1)}" r="3" fill="var(--sea)"/>`).join("")}
+    <circle cx="${x(0)}" cy="${y(0)}" r="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
+    <text x="${x(0) + 10}" y="${y(0) + 22}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)">${esc(t.kuppam)}</text>
+    <text x="${x(xs[far])}" y="${y(ys[far]) - 12}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)" text-anchor="middle">${t.km} km out</text></svg></div>`;
+}
+const tripStats = (t) => `<div class="stats"><div class="stat"><div class="label">Left</div><div class="v">${when(t.dep)}</div></div>
+  <div class="stat"><div class="label">At sea</div><div class="v">${t.hours} h</div></div>
+  <div class="stat"><div class="label">Furthest out</div><div class="v">${t.km} km</div></div></div>
+  <p class="small">GPS from: ${t.gps === "tag" ? "Boat GPS tag" : "Fisherman's phone"}. Certified when the boat went at least ${TRIP_RULES.minKm} km out and was at sea ${TRIP_RULES.minHours}–${TRIP_RULES.maxHours} hours.</p>`;
+function freshnessBlock(s) {
+  return `<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${s.freshness}<span class="small">/100</span></div>
+    <div><span class="badge ${s.label.replace(" ", "-")}">${esc(s.label)}</span><div class="num" style="margin-top:6px">${esc(s.species)} · ${esc(s.tamil)}</div>
+    <div class="small">${s.mode === "ai" ? "AI photo check" : "Slider score"} · confidence ${Math.round(s.confidence * 100)}%</div></div></div>
+    <ul class="small">${s.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${s.note ? `<p class="small">${esc(s.note)}</p>` : ""}`;
+}
+function freshnessForm(prefix) {
+  return `<div class="fields">
+    <label class="field"><span class="label">Fish</span><select id="${prefix}-sp">${speciesList().map((s) => `<option value="${esc(s.key)}"${s.key === "grouper" ? " selected" : ""}>${esc(s.english)} · ${esc(s.tamil)}</option>`).join("")}</select></label>
+    <label class="field"><span class="label">Whole weight (kg)</span><input id="${prefix}-kg" type="number" min="1" max="200" step="0.5" value="10" inputmode="decimal"></label>
+    <label class="field full"><span class="label">Photo of the fish</span><input id="${prefix}-photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <span class="small">${sample ? "AI checks the species and freshness from the photo." : "The photo goes on every pack's journey page."}</span></label>
+    <label class="field full" id="${prefix}-frw"${sample ? " hidden" : ""}><span class="label">Freshness score: <span class="num" id="${prefix}-frv">97</span>/100</span>
+      <input id="${prefix}-fr" type="range" min="70" max="100" value="97"><span class="small">Only 90 and above is sold. Try below 90 to see a rejection.</span></label>
+  </div>`;
+}
+function bindFreshnessForm(prefix, el) {
+  $(`#${prefix}-fr`, el).oninput = (e) => { $(`#${prefix}-frv`, el).textContent = e.target.value; };
+  $(`#${prefix}-photo`, el).onchange = (e) => { $(`#${prefix}-frw`, el).hidden = !!(sample && e.target.files[0]); };
+}
 
+// ---------------------------------------------------------------- views and login
+const VIEWS = ["fisherman", "customer", "operator", "story"];
+let view = "fisherman", me = { fisherman: null, customer: null }, flash = { fisherman: "", customer: "", operator: "" };
+function show(v) {
+  view = VIEWS.includes(v) ? v : "fisherman";
+  $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === view)));
+  for (const x of VIEWS) $("#v-" + x).hidden = x !== view;
+  $("#journey").hidden = true;
+  $("#ask").hidden = !(view === "operator" || view === "story");
+  $("#guide").hidden = view === "story";
+  if (view === "fisherman") renderFisher();
+  if (view === "customer") renderCustomer();
+  if (view === "operator") renderOperator();
+}
+function loginCard(kind) {
+  const list = kind === "fisherman"
+    ? q("MATCH (f:Fisherman)-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam) RETURN f.id AS id, f.name AS name, b.name AS sub, k.name AS sub2 ORDER BY f.id")
+    : q("MATCH (c:Customer) RETURN c.id AS id, c.name AS name, c.area AS sub, '' AS sub2 ORDER BY c.id DESC").sort((a, b) => (a.id === "C11" ? -1 : b.id === "C11" ? 1 : a.id.localeCompare(b.id)));
+  return `<section class="card"><div class="head"><h2>Log in as a ${kind}</h2></div>
+    <p class="small" style="margin-top:-6px">Demo login: tap a name. ${kind === "fisherman" ? "His boat and kuppam come with his account." : "Her saved fish preferences come with her account."}</p>
+    <div class="people">${list.map((p) => `<button class="person" data-id="${esc(p.id)}"><span class="avatar">${initials(p.name)}</span><span><span class="num">${esc(p.name)}</span><br><span class="small">${esc(p.sub)}${p.sub2 ? " · " + esc(p.sub2) : ""}</span></span></button>`).join("")}</div></section>`;
+}
+function bindLogin(el, kind, render) { $$(".person", el).forEach((b) => (b.onclick = () => { me[kind] = b.dataset.id; flash[kind] = ""; render(); window.scrollTo(0, 0); })); }
+const whoBar = (name, sub, kind) => `<section class="card"><div class="who"><span class="avatar">${initials(name)}</span><div><div class="num">${esc(name)}</div><div class="small">${esc(sub)}</div></div><button class="link r" data-logout="${kind}">Log out</button></div></section>`;
+function bindLogout(el, render) { $$("[data-logout]", el).forEach((b) => (b.onclick = () => { me[b.dataset.logout] = null; render(); })); }
+
+// ---------------------------------------------------------------- fisherman
+function renderFisher() {
+  const el = $("#v-fisherman");
+  if (!me.fisherman) { el.innerHTML = loginCard("fisherman"); bindLogin(el, "fisherman", renderFisher); return; }
+  const f = q1("MATCH (f:Fisherman {id: $id})-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam) RETURN f.name AS name, b.id AS boat, b.name AS bname, k.name AS kuppam", { id: me.fisherman });
+  const last = q1("MATCH (:Boat {id: $boat})-[:MADE]->(t:Trip) OPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t) RETURN t.id AS id, t.status AS status, t.outcome AS outcome, t.certified AS ok, c.id AS catch ORDER BY t.departed_at DESC LIMIT 1", { boat: f.boat });
+  let body = "";
+  if (last && last.status === "at_sea") {
+    const t = q1("MATCH (t:Trip {id: $id}) RETURN t.departed_at AS dep, t.gps AS gps", { id: last.id });
+    body = `<section class="card cur"><div class="head"><h2>At sea</h2><span class="badge fresh r">GPS on</span></div>
+      <div class="sea-live"><span class="pulse"></span><div><div class="num">Left ${esc(f.kuppam)} at ${when(t.dep)}</div><div class="small">Tracking by ${t.gps === "tag" ? "the boat GPS tag" : "your phone"}. The trip is certified when you come back.</div></div></div>
+      <div class="btns"><button class="btn" id="f-back">Back at shore</button></div>
+      <p class="small">Demo: a short trip is fast-forwarded to ${SIM_HOURS} hours at sea when you tap Back at shore.</p></section>`;
+  } else if (last && last.status === "back" && last.outcome === "returned" && last.ok) {
+    const t = tripView(last.id);
+    body = `<section class="card cur"><div class="head"><h2>Trip certified</h2><span class="badge fresh r">Certified</span></div>${tripMap(t)}${tripStats(t)}</section>
+      <section class="card cur" id="f-post"><div class="head"><h2>Post your catch</h2></div>${freshnessForm("f")}
+      <div class="btns"><button class="btn" id="f-submit">Post catch</button><button class="btn alt" id="f-none">No catch today</button></div><p class="err" id="f-err" hidden></p></section>`;
+  } else if (last && last.status === "back" && !last.ok) {
+    const t = tripView(last.id);
+    body = `<section class="card"><div class="head"><h2>Trip not certified</h2><span class="badge rejected r">Not certified</span></div>${tripMap(t)}${tripStats(t)}
+      <p class="small err">This trip doesn't meet the rules, so its fish can't be sold.</p><div class="btns"><button class="btn" id="f-go2">Start a new trip</button></div></section>`;
+  }
+  if (!body) {
+    body = `${flash.fisherman}<section class="card cur"><div class="head"><h2>Going fishing?</h2></div>
+      <p class="small" style="margin-top:-6px">Log your trip before you leave. Only fish from a GPS-certified trip can be sold.</p>
+      <div class="fields"><label class="field full"><span class="label">GPS from</span><select id="f-gps"><option value="phone">My phone</option><option value="tag">Boat GPS tag</option></select></label></div>
+      <div class="btns"><button class="btn" id="f-go">Going fishing</button></div>
+      <button class="link" id="f-cheat">Try selling fish without a trip</button><p id="f-cheat-out"></p></section>`;
+  }
+  const hist = q(`MATCH (:Boat {id: $boat})-[:MADE]->(t:Trip) WHERE t.status = 'back'
+OPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t) OPTIONAL MATCH (c)-[:OF_SPECIES]->(s:Species)
+RETURN t.departed_at AS dep, t.hours AS hours, t.max_km AS km, t.certified AS ok, t.outcome AS outcome, c.raw_kg AS kg, c.status AS cstatus, c.freshness AS fr, s.english AS sp ORDER BY t.departed_at DESC`, { boat: f.boat });
+  const histHtml = hist.length ? `<section class="card"><div class="head"><h2>My trips</h2></div><ul class="rows">${hist.map((h) => {
+    const what = h.outcome === "no_catch" ? "No catch" : !h.ok ? "Not certified" : h.sp ? `${esc(h.sp)} · ${h.kg} kg · freshness ${h.fr}` : "Back, catch not posted";
+    const st = h.cstatus === "rejected" ? `<span class="badge rejected">Rejected</span>` : h.cstatus === "packed" ? `<span class="badge fresh">Sold and packed</span>` : h.cstatus === "offered" ? `<span class="badge neutral">With customers</span>` : h.outcome === "no_catch" ? `<span class="badge neutral">No catch</span>` : "";
+    return `<li><span><span class="num">${what}</span><br><span class="small">${when(h.dep)} · ${h.hours} h · ${h.km} km out</span></span><span class="r">${st}</span></li>`;
+  }).join("")}</ul></section>` : "";
+  el.innerHTML = whoBar(f.name, `Boat ${f.bname} · ${f.kuppam}`, "fisherman") + body + histHtml;
+  bindLogout(el, renderFisher);
+  const go = () => { startTrip(f.boat, $("#f-gps", el)?.value || "phone"); flash.fisherman = ""; renderFisher(); };
+  if ($("#f-go", el)) $("#f-go", el).onclick = go;
+  if ($("#f-go2", el)) $("#f-go2", el).onclick = () => { q("MATCH (t:Trip {id: $id}) SET t.outcome = 'closed'", { id: last.id }); flash.fisherman = ""; renderFisher(); };
+  if ($("#f-cheat", el)) $("#f-cheat", el).onclick = () => {
+    $("#f-cheat-out", el).innerHTML = `<span class="badge rejected">Blocked</span> <span class="small">There's no certified trip for ${esc(f.bname)} right now, so this fish can't be posted. It could be old fish bought elsewhere.</span>`;
+  };
+  if ($("#f-back", el)) $("#f-back", el).onclick = () => { finishTrip(last.id); renderFisher(); };
+  if ($("#f-none", el)) $("#f-none", el).onclick = () => {
+    tagNoCatch(last.id);
+    flash.fisherman = `<section class="card"><div class="head"><h2>Trip tagged: no catch</h2><span class="badge neutral r">No catch</span></div><p class="small">Thanks. The trip stays on record so customers know nothing came in from ${esc(f.bname)} today.</p></section>`;
+    renderFisher();
+  };
+  if ($("#f-post", el)) {
+    bindFreshnessForm("f", el);
+    $("#f-submit", el).onclick = async (e) => {
+      e.target.disabled = true;
+      try {
+        const sp = $("#f-sp", el).value, raw = Math.max(1, Number($("#f-kg", el).value) || 10);
+        const l = land(f.boat, sp, raw, last.id);
+        e.target.textContent = "Checking the fish…";
+        const s = await checkFish(l.catch_id, $("#f-photo", el).files[0], sp, Number($("#f-fr", el).value));
+        let tail;
+        if (s.accepted) {
+          const o = offer(l.catch_id); const y = computeYield(l.catch_id);
+          const autos = o.offers.filter((x) => x.wants).length;
+          tail = `<p class="ok">Posted. ${o.offers.length} customers notified, ${autos} ordered automatically from their preferences.</p>
+            <p class="small">${kg(raw)} whole gives about ${kg(y.fillet_kg)} of boneless fillet. WhatTheFish buys it from you once orders close.</p>`;
+        } else tail = `<p class="err">Below ${GATE}: this fish is not posted to customers.</p>`;
+        flash.fisherman = `<section class="card"><div class="head"><h2>Catch checked</h2><span class="code r">${l.catch_id}</span></div>${fishMedia(l.catch_id, s.species)}${freshnessBlock(s)}${tail}</section>`;
+        renderFisher(); window.scrollTo(0, 0);
+      } catch (err) { $("#f-err", el).textContent = err.message; $("#f-err", el).hidden = false; e.target.disabled = false; }
+    };
+  }
+}
+
+// ---------------------------------------------------------------- customer
+function offerItem(c, cu) {
+  const bid = q1("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $c}) RETURN b.qty_kg AS qty, b.max_price AS max, b.any_price AS anyp, b.auto AS auto", { cu, c: c.id });
+  const res = q1("MATCH (:Customer {id: $cu})-[r:WON|WAITLISTED]->(:Catch {id: $c}) RETURN type(r) AS t, r.price_per_kg AS price, r.qty_kg AS qty", { cu, c: c.id });
+  let action;
+  if (res) action = res.t === "WON" ? `<div class="mine">Yours: ${kg(res.qty)} at ${rupee(res.price)}/kg</div>` : `<div class="mine" style="background:var(--ambertint);color:var(--amber)">Waitlisted for the next catch</div>`;
+  else if (bid) action = `<div class="mine">You're in: ${kg(bid.qty)}, ${bid.anyp ? "price doesn't matter" : "up to " + rupee(bid.max) + "/kg"}${bid.auto ? " (from your preferences)" : ""} <button class="link" data-cancel="${esc(c.id)}">Cancel</button></div>`;
+  else action = `<div class="btns"><button class="btn sm" data-order="${esc(c.id)}" data-qty="0.5">Order 0.5 kg</button><button class="btn sm alt" data-order="${esc(c.id)}" data-qty="1">Order 1 kg</button></div>`;
+  return `<div class="offer">${fishThumb(c.id, c.species)}<div><h3>${esc(c.species)} · ${esc(c.tamil)}</h3>
+    <div class="meta"><span class="badge ${c.label.replace(" ", "-")}">Freshness ${c.fr}</span><span class="chip">Certified trip</span><span class="chip">${esc(c.boat)}, ${esc(c.kuppam)}</span></div>
+    <div class="small">${when(c.landed)} · about ${kg(c.fillet || 0)} boneless · from ${rupee(c.base)}/kg${c.reason ? " · " + esc(c.reason) : ""}</div>${action}</div></div>`;
+}
+const OPEN_CATCH = `MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species), (c)-[:AT]->(k:Kuppam), (c)-[:HAS_SCAN]->(sc:Scan)
+WHERE c.status IN ['offered','allocated','packed']
+RETURN c.id AS id, c.status AS status, s.english AS species, s.tamil AS tamil, s.key AS skey, s.base_price AS base, c.fillet_kg AS fillet,
+       sc.freshness AS fr, sc.label AS label, b.name AS boat, k.name AS kuppam, c.landed_at AS landed ORDER BY c.landed_at DESC`;
+function renderCustomer() {
+  const el = $("#v-customer");
+  if (!me.customer) { el.innerHTML = loginCard("customer"); bindLogin(el, "customer", renderCustomer); return; }
+  const cu = q1("MATCH (c:Customer {id: $id}) RETURN c.name AS name, c.area AS area, c.channel AS channel, c.open_to_try AS open", { id: me.customer });
+  const prefs = q("MATCH (:Customer {id: $id})-[w:WANTS]->(s:Species) RETURN s.key AS key, s.english AS en, w.max_price AS max, w.any_price AS anyp, w.qty_kg AS qty", { id: me.customer });
+  const all = q(OPEN_CATCH);
+  const offered = new Map(q("MATCH (c:Catch)-[o:OFFERED_TO]->(:Customer {id: $id}) RETURN c.id AS id, o.reason AS reason", { id: me.customer }).map((r) => [r.id, r.reason]));
+  const forMe = all.filter((c) => c.status === "offered" && offered.has(c.id)).map((c) => ({ ...c, reason: offered.get(c.id) }));
+  const others = all.filter((c) => c.status === "offered" && !offered.has(c.id));
+  const packs = q("MATCH (p:Pack)-[:FOR]->(:Customer {id: $id}) MATCH (p)-[:CUT_FROM]->(c:Catch)-[:OF_SPECIES]->(s:Species) RETURN p.id AS pack_id, p.qty_kg AS qty_kg, s.english AS sp ORDER BY p.packed_at DESC", { id: me.customer });
+  const pending = all.filter((c) => c.status !== "offered" && q1("MATCH (:Customer {id: $cu})-[r:WON|WAITLISTED]->(:Catch {id: $c}) WHERE NOT exists { MATCH (p:Pack)-[:CUT_FROM]->(:Catch {id: $c}) WHERE (p)-[:FOR]->(:Customer {id: $cu}) } RETURN 1 AS x", { cu: me.customer, c: c.id }));
+  const prefLine = prefs.length ? prefs.map((p) => esc(p.en)).join(", ") : "none yet";
+  el.innerHTML = whoBar(cu.name, `${cu.area} · notified by ${cu.channel} · likes ${prefLine}`, "customer") +
+    `<section class="card ${forMe.length ? "cur" : ""}"><div class="head"><h2>Fresh catch for you</h2><span class="small r">${forMe.length} today</span></div>
+      ${forMe.length ? forMe.map((c) => offerItem(c, me.customer)).join("") : `<div class="empty">Nothing matching your fish yet. When a fisherman posts ${prefs.length ? prefs.map((p) => esc(p.en)).slice(0, 3).join(", ") : "your fish"}, you'll be notified by ${esc(cu.channel)} and ordered automatically from your price range.</div>`}</section>
+    <section class="card"><div class="head"><h2>Other fresh fish today</h2></div>
+      ${others.length ? others.map((c) => offerItem(c, me.customer)).join("") : `<div class="empty">No other catch is open for orders right now.</div>`}</section>
+    <section class="card"><div class="head"><h2>My packs</h2></div>
+      ${pending.map((c) => offerItem(c, me.customer)).join("")}
+      ${packs.length ? `<p class="small">Tap a pack to see its journey from the boat to your door.</p><div class="packs">${packs.map((p) => packCard({ ...p, customer: p.sp })).join("")}</div>` : pending.length ? "" : `<div class="empty">Your packs appear here once orders close and the fish is cleaned.</div>`}</section>
+    ${prefEditor(prefs, cu)}`;
+  bindLogout(el, renderCustomer); bindPacks(el);
+  $$("[data-order]", el).forEach((b) => (b.onclick = () => { const c = all.find((x) => x.id === b.dataset.order); placeBid(me.customer, c.id, Number(b.dataset.qty), c.base, false, false); renderCustomer(); }));
+  $$("[data-cancel]", el).forEach((b) => (b.onclick = () => { cancelBid(me.customer, b.dataset.cancel); renderCustomer(); }));
+  bindPrefs(el);
+}
+function prefEditor(prefs, cu) {
+  const by = new Map(prefs.map((p) => [p.key, p]));
+  return `<section class="card" id="prefs"><div class="head"><h2>My fish preferences</h2></div>
+    <p class="small" style="margin-top:-6px">Tick the fish you want, with how much and up to what price. When one lands you're notified and ordered automatically.</p>
+    ${speciesList().map((s) => { const p = by.get(s.key); return `<div class="pref${p ? " on" : ""}" data-sp="${esc(s.key)}">
+      <input type="checkbox" class="p-on" aria-label="${esc(s.english)}"${p ? " checked" : ""}>
+      <span><span class="num">${esc(s.english)}</span> <span class="small">${esc(s.tamil)}</span></span>
+      <select class="p-qty" aria-label="Quantity">${[0.5, 1, 2].map((v) => `<option value="${v}"${(p?.qty ?? 1) === v ? " selected" : ""}>${v} kg</option>`).join("")}</select>
+      <input class="p-max max" type="number" step="50" min="100" inputmode="numeric" aria-label="Up to rupees per kg" value="${p ? (p.anyp ? "" : p.max) : Math.round(s.base_price * 1.3 / 50) * 50}" placeholder="up to ₹/kg">
+      <div class="opt"><label><input type="checkbox" class="p-any"${p?.anyp ? " checked" : ""}> Price doesn't matter</label><span>from ${rupee(s.base_price)}/kg</span></div></div>`; }).join("")}
+    <div class="fields" style="margin-top:12px"><label class="field"><span class="label">Notify me by</span><select id="p-ch">${["WhatsApp", "App", "SMS", "Phone call"].map((c) => `<option${c === cu.channel ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="field" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}> Open to trying new fish</span></label></div>
+    <div class="btns"><button class="btn" id="p-save">Save preferences</button></div><p class="small ok" id="p-saved" hidden>Saved to your account.</p></section>`;
+}
+function bindPrefs(el) {
+  $$(".pref .p-on", el).forEach((c) => (c.onchange = () => c.closest(".pref").classList.toggle("on", c.checked)));
+  $("#p-save", el).onclick = () => {
+    q("MATCH (:Customer {id: $id})-[w:WANTS]->() DELETE w", { id: me.customer });
+    for (const row of $$(".pref", el)) {
+      if (!$(".p-on", row).checked) continue;
+      const anyp = $(".p-any", row).checked, max = Number($(".p-max", row).value) || 0;
+      q("MATCH (c:Customer {id: $id}), (s:Species {key: $sp}) CREATE (c)-[:WANTS {min_price: 0, max_price: $max, any_price: $anyp, qty_kg: $qty}]->(s)", { id: me.customer, sp: row.dataset.sp, max: anyp ? 0 : max, anyp, qty: Number($(".p-qty", row).value) });
+    }
+    q("MATCH (c:Customer {id: $id}) SET c.channel = $ch, c.open_to_try = $open, c.try_qty = CASE WHEN $open THEN 0.5 ELSE 0 END", { id: me.customer, ch: $("#p-ch", el).value, open: $("#p-open", el).checked });
+    renderCustomer(); const s = $("#p-saved"); s.hidden = false; $("#prefs").scrollIntoView({ block: "start" });
+  };
+}
+
+// ---------------------------------------------------------------- operator
+function renderOperator() {
+  const el = $("#v-operator");
+  const rows = q(`MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species), (c)-[:AT]->(k:Kuppam)
+OPTIONAL MATCH (c)-[:HAS_SCAN]->(sc:Scan)
+OPTIONAL MATCH (cu:Customer)-[bd:BID]->(c)
+RETURN c.id AS id, c.status AS status, s.english AS species, c.raw_kg AS raw, c.fillet_kg AS fillet, sc.freshness AS fr, sc.label AS label,
+       b.name AS boat, k.name AS kuppam, c.landed_at AS landed, count(bd) AS bids, sum(bd.qty_kg) AS demand ORDER BY landed DESC`);
+  const trips = q("MATCH (b:Boat)-[:MADE]->(t:Trip) RETURN b.name AS boat, t.status AS status, t.certified AS ok, t.outcome AS outcome, t.departed_at AS dep ORDER BY dep DESC");
+  el.innerHTML = `${flash.operator}<section class="card"><div class="head"><h2>Boats today</h2><span class="small r">${trips.length} trips</span></div>
+    ${trips.length ? `<ul class="rows">${trips.map((t) => `<li><span><span class="num">${esc(t.boat)}</span><br><span class="small">Left ${when(t.dep)}</span></span><span class="r">${t.status === "at_sea" ? `<span class="badge neutral">At sea</span>` : t.outcome === "no_catch" ? `<span class="badge neutral">No catch</span>` : t.ok ? `<span class="badge fresh">Certified</span>` : `<span class="badge rejected">Not certified</span>`}</span></li>`).join("")}</ul>` : `<div class="empty">No boats have logged a trip yet. Start one in the Fisherman tab.</div>`}</section>
+    <section class="card"><div class="head"><h2>Catches</h2></div>
+    ${rows.length ? rows.map((c) => `<div class="offer">${fishThumb(c.id, c.species)}<div><h3>${esc(c.species)} · ${c.raw} kg</h3>
+      <div class="meta">${c.fr != null ? `<span class="badge ${String(c.label).replace(" ", "-")}">Freshness ${c.fr}</span>` : ""}<span class="chip">${esc(c.boat)}, ${esc(c.kuppam)}</span><span class="chip">${esc(c.status)}</span></div>
+      <div class="small">${c.status === "rejected" ? "Rejected at the freshness check." : `${c.bids} orders for ${kg(c.demand || 0)} · about ${kg(c.fillet || 0)} of fillet`}</div>
+      <div class="btns">${c.status === "offered" ? `<button class="btn sm" data-close="${esc(c.id)}">Close orders, clean and pack</button>` : ""}${c.status === "packed" || c.status === "allocated" ? `<button class="btn sm alt" data-graph="${esc(c.id)}">Show graph</button><button class="btn sm warn" data-recall="${esc(c.id)}">Recall</button>` : ""}</div>
+      <div data-out="${esc(c.id)}"></div></div></div>`).join("") : `<div class="empty">No catch posted yet.</div>`}</section>`;
+  $$("[data-close]", el).forEach((b) => (b.onclick = () => {
+    const id = b.dataset.close, a = allocate(id), p = pack(id);
+    flash.operator = `<section class="card cur"><div class="head"><h2>${a.mode === "auction" ? "Auction closed" : a.mode === "fixed" ? "Orders closed" : "No orders"}</h2>${a.mode !== "none" ? `<span class="badge ${a.mode} r">${a.mode === "auction" ? "High demand" : "Fixed price"}</span>` : ""}</div>
+      <p class="small">${esc(a.rule)}</p><ul class="rows">${a.winners.map((w) => `<li><span class="num">${esc(w.name)}</span><span class="r num">${kg(w.qty_kg)} · ${rupee(w.price)}/kg</span></li>`).join("")}${a.losers.map((l) => `<li class="dim"><span>${esc(l.name)}</span><span class="r small">Waitlisted</span></li>`).join("")}</ul>
+      ${p.packs.length ? `<p class="small">Cleaned in Neelankarai and packed. Each pack has a QR code; tap one to see its journey.</p><div class="packs">${p.packs.map(packCard).join("")}</div>` : ""}${cy(BIDS)}</section>`;
+    renderOperator(); window.scrollTo(0, 0);
+  }));
+  $$("[data-graph]", el).forEach((b) => (b.onclick = () => {
+    const out = $(`[data-out="${CSS.escape(b.dataset.graph)}"]`, el);
+    out.innerHTML = `<div class="fig" style="margin-top:12px"></div><div class="legend"></div>`;
+    drawGraph($(".fig", out), $(".legend", out), graphView(b.dataset.graph));
+  }));
+  $$("[data-recall]", el).forEach((b) => (b.onclick = () => {
+    const rows2 = q(RECALL, { catch: b.dataset.recall });
+    $(`[data-out="${CSS.escape(b.dataset.recall)}"]`, el).innerHTML = `<p class="small" style="margin-top:10px"><span class="badge old">Recall</span> One hop from the catch finds every pack and who to refund:</p><ul class="rows">${rows2.map((p) => `<li><span>${esc(p.customer)}</span><span class="r small">${esc(p.channel)} · <span class="code">${esc(p.pack_id)}</span></span></li>`).join("")}</ul>${cy(RECALL)}`;
+  }));
+  bindPacks(el);
+}
+
+// ---------------------------------------------------------------- whole story (scripted, for the video)
+let st = { catchId: null, tripId: null, step: 0, playing: false, timer: null };
 function card(no, title, right, body, next) {
-  document.querySelectorAll(".card.cur").forEach((c) => c.classList.remove("cur"));
+  $$("#steps .card.cur, #start.cur").forEach((c) => c.classList.remove("cur"));
   const el = document.createElement("section");
   el.className = "card cur";
   el.innerHTML = `<div class="head"><span class="no">${no}</span><h2>${title}</h2>${right ? `<span class="r">${right}</span>` : ""}</div>${body}` + (next ? `<div class="btns"><button class="btn nx">${next}</button></div>` : "");
@@ -403,49 +757,21 @@ function card(no, title, right, body, next) {
   else st.playing = false;
   return el;
 }
-
-const hhmm = (d) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-function tripMap(t) {
-  // coast on the left, sea to the east; the track runs out to the fishing grounds and back
-  const W = 600, H = 220, pad = 30, xs = t.lngs.map((g) => (g - t.lng0) * 108), ys = t.lats.map((a) => (a - t.lat0) * 111);
-  const sx = (W - 2 * pad - 80) / Math.max(...xs, 1), mid = (Math.max(...ys) + Math.min(...ys)) / 2, x = (v) => 80 + v * sx, y = (v) => H / 2 - (v - mid) * sx;
-  const pts = xs.map((v, i) => `${x(v).toFixed(1)},${y(ys[i]).toFixed(1)}`).join(" ");
-  const far = xs.indexOf(Math.max(...xs));
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="GPS track of the boat's trip">
-    <rect x="0" y="0" width="70" height="${H}" fill="var(--ambertint)"/><path d="M70 0 Q78 ${H / 2} 70 ${H}" fill="none" stroke="var(--line)" stroke-width="2"/>
-    <text x="10" y="20" font-size="12" fill="var(--muted)" font-family="var(--sans)">Shore</text>
-    <text x="${W - 10}" y="${H - 10}" font-size="12" fill="var(--muted)" font-family="var(--sans)" text-anchor="end">Bay of Bengal</text>
-    <polyline points="${pts}" fill="none" stroke="var(--sea)" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/>
-    ${xs.map((v, i) => `<circle cx="${x(v).toFixed(1)}" cy="${y(ys[i]).toFixed(1)}" r="3" fill="var(--sea)"/>`).join("")}
-    <circle cx="${x(0)}" cy="${y(0)}" r="7" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/>
-    <text x="${x(0) + 10}" y="${y(0) + 22}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)">${esc(t.kuppam)}</text>
-    <text x="${x(xs[far])}" y="${y(ys[far]) - 12}" font-size="12" font-weight="700" fill="var(--ink)" font-family="var(--sans)" text-anchor="middle">${t.km} km out</text></svg>`;
-}
-
 const steps = [
   async () => {
-    const scenario = $("#trip").value, t = trip($("#boat").value, scenario, $("#gps").value);
-    const gpsName = $("#gps").value === "tag" ? "Boat GPS tag" : "Fisherman's phone";
-    if (t.none) {
-      card(2, "No certified trip", `<span class="badge rejected">Not certified</span>`,
-        `<p>This boat has no GPS trip on record from ${esc(t.kuppam)} today.</p>
-         <p class="small">A catch without a certified trip could be old fish bought elsewhere and passed off as today's, so it is not offered to anyone.</p>`, null);
+    const scenario = $("#trip").value, boat = $("#boat").value, info = boatInfo(boat);
+    if (scenario === "nogps") {
+      card(2, "No certified trip", `<span class="badge rejected">Not certified</span>`, `<p>This boat has no GPS trip on record from ${esc(info.kuppam)} today.</p><p class="small">A catch without a certified trip could be old fish bought elsewhere and passed off as today's, so it is not offered to anyone.</p>`, null);
       return;
     }
-    st.tripId = t.id;
-    const stats = `<div class="stats"><div class="stat"><div class="label">Left</div><div class="v">${hhmm(t.dep)}</div></div>
-       <div class="stat"><div class="label">At sea</div><div class="v">${t.hours} h</div></div>
-       <div class="stat"><div class="label">Furthest out</div><div class="v">${t.km} km</div></div></div>
-       <p class="small">GPS from: ${gpsName}. Certified when the boat went at least ${TRIP_RULES.minKm} km out and was at sea ${TRIP_RULES.minHours}–${TRIP_RULES.maxHours} hours.</p>${cy(t.cypher)}`;
-    if (scenario === "nocatch") {
-      card(2, "Back with no catch", `<span class="badge neutral">Tagged: no catch</span>`, `<div class="trip">${tripMap(t)}</div>${stats}<p class="small">The trip is on record, so there's nothing to sell from this boat today.</p>`, null);
-      return;
-    }
-    if (!t.ok) {
-      card(2, "Trip not certified", `<span class="badge rejected">Not certified</span>`, `<div class="trip">${tripMap(t)}</div>${stats}<p class="small"><span class="err">${t.hours} hours at sea is longer than ${TRIP_RULES.maxHours}: some of this fish may be more than a day old, so it is not offered.</span></p>`, null);
-      return;
-    }
-    card(2, `Trip certified from ${esc(t.kuppam)}`, `<span class="badge fresh">Certified</span>`, `<div class="trip">${tripMap(t)}</div>${stats}`, "Land the catch");
+    const id = startTrip(boat, $("#gps").value);
+    finishTrip(id, scenario === "long" ? { hours: 26 } : scenario === "nocatch" ? { hours: SIM_HOURS, km: 8, outcome: "no_catch" } : { hours: SIM_HOURS });
+    const t = tripView(id);
+    st.tripId = id;
+    const body = tripMap(t) + tripStats(t) + cy(TRIP_START + ";\n\n" + TRIP_END);
+    if (scenario === "nocatch") { card(2, "Back with no catch", `<span class="badge neutral">Tagged: no catch</span>`, body + `<p class="small">The trip is on record, so there's nothing to sell from this boat today.</p>`, null); return; }
+    if (!t.ok) { card(2, "Trip not certified", `<span class="badge rejected">Not certified</span>`, body + `<p class="small"><span class="err">${t.hours} hours at sea is longer than ${TRIP_RULES.maxHours}: some of this fish may be more than a day old, so it is not offered.</span></p>`, null); return; }
+    card(2, `Trip certified from ${esc(t.kuppam)}`, `<span class="badge fresh">Certified</span>`, body, "Land the catch");
   },
   async () => {
     const r = land($("#boat").value, $("#species").value, Math.max(1, Number($("#kg").value) || 10), st.tripId);
@@ -457,37 +783,22 @@ const steps = [
        <p class="small">A new Catch node is linked to the boat, the certified trip and the kuppam where it landed.</p>${cy(r.cypher)}`, "Check freshness");
   },
   async () => {
-    const declared = catchInfo(st.catchId).c.properties.declared;
-    const file = $("#photo").files[0];
-    if (file) photos[st.catchId] = URL.createObjectURL(file);
-    let r, note = "";
-    if (file && sample) {
-      const holder = card(4, "Freshness check", "", `<p class="small">Checking the photo…</p>`, null);
-      try { r = await aiScan(file, declared); } catch (e) { note = "The photo check didn't run, so the slider score was used."; r = demoScan(declared, Number($("#fr").value)); }
-      holder.remove();
-    } else r = demoScan(declared, Number($("#fr").value));
-    const s = scanSave(st.catchId, r);
-    const cls = s.label.replace(" ", "-");
+    const s = await checkFish(st.catchId, null, catchInfo(st.catchId).c.properties.declared, Number($("#fr").value));
     card(4, "Freshness check", `<span class="chip">${s.mode === "ai" ? "AI photo check" : "Slider score"}</span>`,
-      `<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div class="big">${s.freshness}<span class="small">/100</span></div>
-       <div><span class="badge ${cls}">${esc(s.label)}</span><div class="num" style="margin-top:6px">${esc(s.species)} · ${esc(s.tamil)}</div>
-       <div class="small">Confidence ${Math.round(s.confidence * 100)}%</div></div></div>
-       <ul class="small">${s.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-       ${note ? `<p class="small">${note}</p>` : ""}
-       <p class="small">${s.accepted ? `Above the freshness gate of ${GATE}, so it can be offered.` : `<span class="err">Below the gate of ${GATE}: rejected. Nobody is offered this fish.</span>`}</p>${cy(s.cypher)}`,
+      freshnessBlock(s) + `<p class="small">${s.accepted ? `At or above the freshness gate of ${GATE}, so it can be offered.` : `<span class="err">Below the gate of ${GATE}: rejected. Nobody is offered this fish.</span>`}</p>${cy(s.cypher)}`,
       s.accepted ? "Find customers" : null);
   },
   async () => {
-    const r = match(st.catchId);
+    const r = offer(st.catchId, { acceptOpen: true });
     const rows = r.offers.map((o) => `<li><span class="num">${esc(o.name)}</span><span class="r"><span class="chip">${esc(o.channel)}</span></span><span class="sub small">${esc(o.area)} · ${esc(o.reason)}</span></li>`).join("");
-    card(5, `${r.offers.length} customers notified`, "", r.offers.length ? `<ul class="rows">${rows}</ul><p class="small">The graph finds who asked for this fish, who bought it before, and who is open to something new, then uses each person's own channel.</p>${cy(r.cypher)}` : `<p>Nobody is waiting for this fish today.</p>${cy(r.cypher)}`, r.offers.length ? "Work out the fillet yield" : null);
+    card(5, `${r.offers.length} customers notified`, "", r.offers.length ? `<ul class="rows">${rows}</ul><p class="small">The graph finds who asked for this fish, who bought it before, and who is open to something new, then uses each person's own channel. Their saved price range becomes their order.</p>${cy(r.cypher)}` : `<p>Nobody is waiting for this fish today.</p>${cy(r.cypher)}`, r.offers.length ? "Work out the fillet yield" : null);
   },
   async () => {
     const r = computeYield(st.catchId), keep = Math.round((1 - r.wastage) * 100);
     card(6, "Fillet yield", "",
       `<div class="bar"><div class="keep" style="width:${keep}%">${kg(r.fillet_kg)} fillet</div><div class="lose" style="width:${100 - keep}%">${100 - keep}% head, bones</div></div>
        <div class="stats"><div class="stat"><div class="label">Portions</div><div class="v">${r.portions} × ${PORTION} kg</div></div>
-       <div class="stat"><div class="label">Asked for</div><div class="v">${kg(r.demand_kg)}</div></div>
+       <div class="stat"><div class="label">Ordered</div><div class="v">${kg(r.demand_kg)}</div></div>
        <div class="stat"><div class="label">Available</div><div class="v">${kg(r.fillet_kg)}</div></div></div>
        <p class="small">${kg(r.raw_kg)} whole becomes ${kg(r.fillet_kg)} of boneless fillet. ${r.demand_kg > r.fillet_kg ? "More people want it than there is fish." : "There is enough for everyone."}</p>${cy(r.cypher)}`, "Allocate the fish");
   },
@@ -501,8 +812,8 @@ const steps = [
   async () => {
     const r = pack(st.catchId);
     const el = card(8, `${r.packs.length} packs ready`, `<span class="small">Neelankarai → Porter</span>`,
-      `<p class="small">Each boneless pack gets a QR code. Tap a pack to see its journey.</p><div class="packs">${r.packs.map((p) => `<button class="pack" data-p="${esc(p.pack_id)}"><div class="wm">WhatThe<b>Fish</b></div><div class="qr">${qrSvg(p.pack_id)}</div><div class="num">${esc(p.customer)} · ${kg(p.qty_kg)}</div><div class="code">${esc(p.pack_id)}</div></button>`).join("")}</div>${cy(r.cypher)}`, "Show the graph");
-    el.querySelectorAll(".pack").forEach((b) => (b.onclick = () => showJourney(b.dataset.p)));
+      `<p class="small">Each boneless pack gets a QR code. Tap a pack to see its journey.</p><div class="packs">${r.packs.map(packCard).join("")}</div>${cy(r.cypher)}`, "Show the graph");
+    bindPacks(el);
   },
   async () => {
     const g = graphView(st.catchId);
@@ -516,39 +827,17 @@ const steps = [
     $("#again", el).onclick = () => { $("#start").scrollIntoView({ behavior: "smooth" }); };
   },
 ];
-
 async function run() {
   try { $("#err").hidden = true; await steps[st.step++](); }
   catch (e) { $("#err").textContent = "Something went wrong: " + e.message; $("#err").hidden = false; st.playing = false; }
 }
-function start(play) {
-  clearTimeout(st.timer);
-  $("#steps").innerHTML = "";
-  st = { catchId: null, tripId: null, step: 0, playing: play, timer: null };
-  run();
-}
+function start(play) { clearTimeout(st.timer); $("#steps").innerHTML = ""; st = { catchId: null, tripId: null, step: 0, playing: play, timer: null }; run(); }
 
-function qrSvg(text) {
-  const qr = qrcode(0, "M"); qr.addData("WhatTheFish trace " + text); qr.make();
-  const n = qr.getModuleCount(); let d = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code for ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0B2530"/></svg>`;
-}
-
-// the fisherman's own photo of this catch, else the sample grouper photo and video for a grouper catch
-function fishMedia(catchId, species) {
-  const own = photos[catchId], sample = species === "Grouper";
-  if (!own && !sample) return "";
-  let h = `<img class="fishpic" src="${own || "./fish.jpg"}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
-  if (sample) h += `<details class="clip"><summary>Watch this grouper at the kuppam (22 s)</summary><video src="./catch.mp4" poster="./catch-poster.jpg" controls muted playsinline loop preload="none"></video></details>`;
-  return h;
-}
-
+// ---------------------------------------------------------------- journey
 function showJourney(id) {
   const r = q1(TRACE, { pack: id });
   if (!r) return;
   const p = r.p.properties, c = r.c.properties, s = r.scan.properties, t = r.t.properties;
-  const when = (t) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "On its way");
   const stepsJ = [
     [`Left ${r.kuppam} to fish`, `Trip certified by ${t.gps === "tag" ? "the boat's GPS tag" : "the fisherman's phone GPS"}: ${t.max_km} km out, ${t.hours} h at sea`, t.departed_at],
     [`Caught by ${r.fisherman}`, `Boat ${r.boat}, ${r.kuppam}`, c.landed_at],
@@ -559,15 +848,16 @@ function showJourney(id) {
     [`Out for delivery via ${r.courier}`, `To ${r.area}`, null],
   ];
   const j = $("#journey");
-  j.innerHTML = `<div class="btns" style="margin-top:20px"><button class="btn alt" id="back">← Back to the catch</button></div>
+  j.innerHTML = `<div class="btns" style="margin-top:20px"><button class="btn alt" id="back">← Back</button></div>
     <section class="card"><div class="label">Boneless fillet</div><div class="big" style="margin:6px 0">${esc(r.species)}</div>
     <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(p.price_per_kg)}/kg</div>
     <div style="margin-top:12px"><span class="badge ${esc(s.label).replace(" ", "-")}">Freshness ${s.freshness}/100 · ${esc(s.label)}</span></div>
     <div class="code" style="margin-top:12px">${esc(id)}</div></section>
-    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([t, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(t)}</div><div class="small">${esc(d)}</div>${i === 1 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
+    <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([tt, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(tt)}</div><div class="small">${esc(d)}</div>${i === 1 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
     <section class="card"><h2>Our promise</h2><p class="small">If it doesn't feel fresh, tell us. No-questions refund, or your next fish is free.</p></section>`;
-  $("#main").hidden = true; j.hidden = false; window.scrollTo(0, 0);
-  $("#back").onclick = () => { j.hidden = true; $("#main").hidden = false; $(`[data-p="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" }); };
+  const back = $("#v-" + view), y = window.scrollY;
+  back.hidden = true; $("#ask").hidden = true; $("#guide").hidden = true; j.hidden = false; window.scrollTo(0, 0);
+  $("#back").onclick = () => { j.hidden = true; show(view); window.scrollTo(0, y); };
 }
 
 // ---------------------------------------------------------------- graph drawing
@@ -610,10 +900,10 @@ function drawGraph(box, leg, g) {
 // ---------------------------------------------------------------- Ask the graph
 const PRESETS = [
   ["Who wants grouper?", "MATCH (c:Customer)-[w:WANTS]->(s:Species {key: 'grouper'})\nRETURN c.name AS customer, w.max_price AS max_price, w.any_price AS any_price, w.qty_kg AS kg\nORDER BY max_price DESC"],
-  ["Boats and kuppams", "MATCH (f:Fisherman)-[:OWNS]->(b:Boat)-[:BASED_AT]->(k:Kuppam)\nRETURN f.name AS fisherman, b.name AS boat, k.name AS kuppam"],
+  ["Vidhya's fish", "MATCH (c:Customer {name: 'Vidhya'})-[w:WANTS]->(s:Species)\nRETURN s.english AS fish, s.tamil AS tamil, w.max_price AS up_to, w.qty_kg AS kg"],
+  ["Certified trips", "MATCH (b:Boat)-[:MADE]->(t:Trip)\nOPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t)\nRETURN b.name AS boat, t.status AS status, t.hours AS hours_at_sea, t.max_km AS km_out, t.certified AS certified, t.outcome AS outcome, c.id AS catch"],
+  ["Open orders", "MATCH (cu:Customer)-[b:BID]->(c:Catch)-[:OF_SPECIES]->(s:Species)\nRETURN cu.name AS customer, s.english AS fish, b.qty_kg AS kg, b.max_price AS up_to, b.auto AS from_preferences"],
   ["Every pack's story", "MATCH (p:Pack)-[:CUT_FROM]->(c:Catch)<-[:LANDED]-(b:Boat), (p)-[:FOR]->(cu:Customer)\nRETURN p.id AS pack, cu.name AS customer, b.name AS boat, c.id AS catch"],
-  ["Certified trips", "MATCH (b:Boat)-[:MADE]->(t:Trip)\nOPTIONAL MATCH (c:Catch)-[:FROM_TRIP]->(t)\nRETURN b.name AS boat, t.hours AS hours_at_sea, t.max_km AS km_out, t.certified AS certified, t.outcome AS outcome, c.id AS catch"],
-  ["Catches today", "MATCH (b:Boat)-[:LANDED]->(c:Catch)-[:OF_SPECIES]->(s:Species)\nRETURN c.id AS catch, b.name AS boat, s.english AS fish, c.raw_kg AS kg, c.status AS status"],
   ["Count everything", "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS count ORDER BY count DESC"],
 ];
 function runQuery() {
@@ -621,7 +911,7 @@ function runQuery() {
   try {
     const r = JSON.parse(db.execute($("#q").value, null, { readOnly: true }));
     if (r.error) { out.innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
-    if (!r.rows.length) { out.innerHTML = `<p class="small">No rows. Land a catch first if you're asking about catches or packs.</p>`; return; }
+    if (!r.rows.length) { out.innerHTML = `<p class="small">No rows yet. Post a catch or place an order first.</p>`; return; }
     const cols = r.columns, fmt = (v) => (v && typeof v === "object" ? (v.kind === "node" ? v.labels.join(":") + " " + JSON.stringify(v.properties) : JSON.stringify(v)) : String(v));
     out.innerHTML = `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${r.rows.slice(0, 50).map((row) => `<tr>${cols.map((c) => `<td>${esc(fmt(row[c]))}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small">${r.rows.length} row${r.rows.length === 1 ? "" : "s"}. Read-only: this box can't change the graph.</p>`;
   } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -629,11 +919,12 @@ function runQuery() {
 
 // ---------------------------------------------------------------- boot
 $("#fr").oninput = () => { $("#frv").textContent = $("#fr").value; };
-$("#photo").onchange = () => { $("#demoWrap").hidden = !!(sample && $("#photo").files[0]); };
 $("#go").onclick = () => start(false);
 $("#play").onclick = () => start(true);
 $("#run").onclick = runQuery;
-$("#reset").onclick = (e) => { e.preventDefault(); seed(); $("#steps").innerHTML = ""; $("#qout").innerHTML = ""; $("#start").classList.add("cur"); $("#journey").hidden = true; $("#main").hidden = false; window.scrollTo(0, 0); };
+$$(".tabs button").forEach((b) => (b.onclick = () => { try { history.replaceState(null, "", "#" + b.dataset.v); } catch {} show(b.dataset.v); window.scrollTo(0, 0); }));
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+$("#reset").onclick = (e) => { e.preventDefault(); seed(); me = { fisherman: null, customer: null }; flash = { fisherman: "", customer: "", operator: "" }; $("#steps").innerHTML = ""; $("#qout").innerHTML = ""; show(view); window.scrollTo(0, 0); };
 $("#presets").innerHTML = PRESETS.map(([n], i) => `<button data-i="${i}">${esc(n)}</button>`).join("");
 $("#presets").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("#q").value = PRESETS[b.dataset.i][1]; runQuery(); };
 $("#q").value = PRESETS[0][1];
@@ -647,13 +938,12 @@ $("#q").value = PRESETS[0][1];
     $("#species").innerHTML = speciesList().map((s) => `<option value="${esc(s.key)}"${s.key === "grouper" ? " selected" : ""}>${esc(s.english)} · ${esc(s.tamil)}</option>`).join("");
     const e = $("#engine"); e.classList.add("on"); e.querySelector("span").textContent = "RelateDB running in your browser";
     $("#go").disabled = $("#play").disabled = $("#run").disabled = false;
+    show(location.hash.slice(1) || "fisherman");
   } catch (err) {
     $("#engine span").textContent = "RelateDB couldn't start in this browser"; $("#err").textContent = String(err.message || err); $("#err").hidden = false;
   }
-  $("#photoWrap").hidden = false; // standalone copy: no AI check, the slider sets freshness
 })();
 }
 </script>
-
 </body>
 </html>

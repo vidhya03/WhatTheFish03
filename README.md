@@ -61,7 +61,7 @@ Open http://localhost:8000 and tap **Play the whole story**, or step through it 
 
 The repo ships `data/whatthefish.rl`, the sample graph with one finished grouper story already in it. **Reset the graph** at the bottom of the page reloads the clean sample network. To rebuild the file from scratch: `python scripts/build_sample_graph.py`.
 
-### Or run it entirely in the browser
+### Or run it entirely in the browser: fisherman, customer and operator views
 
 `web/` holds the same demo with RelateDB compiled to WebAssembly, so the graph runs inside the page with no Python and no server-side database. Serve the folder and open it:
 
@@ -69,7 +69,14 @@ The repo ships `data/whatthefish.rl`, the sample graph with one finished grouper
 python3 -m http.server 8000 -d web
 ```
 
-Then open http://localhost:8000. Pick a fish photo in step 1 and it appears on every pack's journey page. The graph lives in the page and resets on reload.
+Then open http://localhost:8000. The browser version is the app seen from three sides:
+
+- **Fisherman**: logs in (his boat and kuppam come with his account), taps *Going fishing* to start a GPS-tracked trip, then *Back at shore*, and either tags *No catch* or posts the catch with a photo and weight. Selling fish without a certified trip is blocked.
+- **Customer**: logs in with her saved preferences (fish, quantity, up-to price, "price doesn't matter", open to new fish, notify channel). Matching catch shows up as *Fresh catch for you* and is ordered automatically from her range; she can order other fish with a tap, edit her preferences, and open her pack's QR journey.
+- **Operator**: sees boats and catches, closes orders, and the fish is cleaned and packed. It's a fixed price when there's enough fish, and an auction only when orders exceed the fillet available. Recall and the graph are one tap away.
+- **Whole story**: the scripted end-to-end run used for the demo video.
+
+The graph lives in the page and resets on reload.
 
 ### Real photo scans (optional)
 
