@@ -106,6 +106,12 @@ pre{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font:500 
 .trail .sent{background:var(--seatint);border-color:transparent;color:var(--sea)}
 .trail .stopped{opacity:.55}
 .trail .arrow{color:var(--muted);font-size:12px}
+.newfish{display:flex;gap:12px;align-items:flex-start;padding:14px;margin:-2px 0 14px;border-radius:14px;background:var(--seatint);border:1.5px solid var(--sea);cursor:pointer}
+.newfish input{margin-top:2px}
+.newfish b{display:block;font-size:16px;line-height:22px}
+.newfish .small{display:block;margin-top:2px;color:var(--ink)}
+.newtag{display:inline-block;margin-bottom:4px;padding:2px 10px;border-radius:999px;background:var(--amber);color:var(--card);font:800 11px/16px var(--sans);letter-spacing:.06em;text-transform:uppercase;animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 4px var(--ambertint)}}
 .chs{display:flex;flex-wrap:wrap;gap:8px 18px}
 .chs label{display:inline-flex;gap:8px;align-items:center;min-height:44px}
 .mine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--seatint);color:var(--sea);font:700 14px/20px var(--sans);margin-top:8px}
@@ -720,7 +726,8 @@ function renderCustomer() {
 function prefEditor(prefs, cu) {
   const by = new Map(prefs.map((p) => [p.key, p]));
   return `<section class="card" id="prefs"><div class="head"><h2>My fish preferences</h2></div>
-    <p class="small" style="margin-top:-6px">Tick the fish you want, with how much and up to what price. When one lands you're notified and ordered automatically.</p>
+    <label class="newfish"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}><span><span class="newtag">New</span><b>Open to trying new fish</b><span class="small">Be first to hear about unusual catches, like a big grouper or Indian salmon, with the photo and freshness score. Order with one tap if you like it.</span></span></label>
+    <p class="small">Tick the fish you want, with how much and up to what price. When one lands you're notified and ordered automatically.</p>
     ${speciesList().map((s) => { const p = by.get(s.key); return `<div class="pref${p ? " on" : ""}" data-sp="${esc(s.key)}">
       <input type="checkbox" class="p-on" aria-label="${esc(s.english)}"${p ? " checked" : ""}>
       <span><span class="num">${esc(s.english)}</span> <span class="small">${esc(s.tamil)}</span></span>
@@ -729,7 +736,7 @@ function prefEditor(prefs, cu) {
       <div class="opt"><label><input type="checkbox" class="p-any"${p?.anyp ? " checked" : ""}> Price doesn't matter</label><span>from ${rupee(s.base_price)}/kg</span></div></div>`; }).join("")}
     <div class="fields" style="margin-top:12px"><div class="field full"><span class="label">Notify me by</span><div class="chs">${CHANNELS.map((c) => `<label><input type="checkbox" class="p-ch" value="${c}"${(cu.channels || [cu.channel]).includes(c) ? " checked" : ""}> ${c}</label>`).join("")}</div>
       <span class="small">Tick more than one and we go in this order, ${STEP_MIN} minutes apart, until you open it: ${CHANNELS.join(" → ")}.</span></div>
-      <label class="field" style="align-content:end"><span style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}> Open to trying new fish</span></label></div>
+</div>
     <div class="btns"><button class="btn" id="p-save">Save preferences</button></div><p class="small ok" id="p-saved" hidden>Saved to your account.</p></section>`;
 }
 function bindPrefs(el) {
