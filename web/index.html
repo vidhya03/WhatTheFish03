@@ -247,7 +247,7 @@ const SIM_HOURS = 5.5; // demo: a trip that is too short to be real is fast-forw
 
 // ---------------------------------------------------------------- sample data
 const KUPPAMS = [["Urur Kuppam", 13.0003, 80.2712], ["Thiruvanmiyur", 12.983, 80.264], ["Kottivakkam", 12.9667, 80.26], ["Palavakkam", 12.958, 80.258], ["Neelankarai", 12.949, 80.256], ["Injambakkam", 12.918, 80.252]];
-const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200], ["mackerel", "Mackerel", "Kaanangeluthi", 0.45, 450], ["anchovy", "Anchovy", "Nethili", 0.4, 400], ["salmon", "Indian salmon", "Kaala", 0.4, 1100]];
+const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200], ["mackerel", "Mackerel", "Kaanangeluthi", 0.45, 450], ["anchovy", "Anchovy", "Nethili", 0.4, 400], ["salmon", "Indian salmon", "Kaala", 0.4, 1100], ["leatherjacket", "Leatherjacket", "Kilathi", 0.6, 500]];
 const FISHERMEN = [["F1", "Murugan", "B1", "Kadal Rani", "Kottivakkam"], ["F2", "Selvam", "B2", "Velankanni", "Urur Kuppam"], ["F3", "Raja", "B3", "Thangam", "Palavakkam"], ["F4", "Kumar", "B4", "Annai", "Injambakkam"]];
 const CUSTOMERS = [["C11", "Vidhya", "Thiruvanmiyur", "WhatsApp", false, 0, "2026-11-19"], ["C01", "Priya", "Adyar", "WhatsApp", false, 0, "2026-11-20"], ["C02", "Arjun", "Besant Nagar", "App", false, 0, "2026-11-21"], ["C03", "Lakshmi", "Thiruvanmiyur", "Phone call", false, 0, "2026-11-22"], ["C04", "Karthik", "Velachery", "SMS", false, 0, "2026-11-22"], ["C05", "Meena", "Palavakkam", "WhatsApp", true, 0.5, "2026-11-23"], ["C06", "Rahul", "OMR", "App", false, 0, "2026-11-24"], ["C07", "Divya", "Neelankarai", "WhatsApp", true, 0.5, "2026-11-25"], ["C08", "Suresh", "Injambakkam", "Phone call", false, 0, "2026-11-25"], ["C09", "Anitha", "Kottivakkam", "SMS", false, 0, "2026-11-26"], ["C10", "Vikram", "Adyar", "App", false, 0, "2026-11-27"]];
 const WANTS = [["C11", "seer", 1200, 1600, false, 1], ["C11", "snapper", 800, 1000, false, 1], ["C11", "mackerel", 400, 600, false, 1], ["C11", "anchovy", 350, 500, false, 1], ["C11", "salmon", 1000, 1400, false, 1],
@@ -518,17 +518,21 @@ async function checkFish(catchId, file, declared, slider) {
 
 // ---------------------------------------------------------------- shared UI bits
 const photos = {}; // catch id -> photo the fisherman picked
+const MEDIA = { // sample photo and clip shown for a species when the fisherman hasn't added one
+  "Grouper": { img: "./fish.jpg", video: "./catch.mp4", poster: "./catch-poster.jpg", label: "Watch this grouper at the kuppam (22 s)" },
+  "Leatherjacket": { img: "./leatherjacket.jpg", video: "./leatherjacket.mp4", poster: "./leatherjacket-poster.jpg", label: "Watch this leatherjacket at the kuppam (5 s)" },
+};
 const cy = (c) => `<details class="cy"><summary>Show the Cypher</summary><pre>${esc(c.trim())}</pre></details>`;
 const initials = (n) => esc(n.slice(0, 1));
 function fishThumb(catchId, species, cls = "thumb") {
-  const src = photos[catchId] || (species === "Grouper" ? "./fish.jpg" : "");
+  const src = photos[catchId] || MEDIA[species]?.img || "";
   return src ? `<img class="${cls}" src="${src}" alt="${esc(species)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'${cls}',textContent:'${esc(species).slice(0, 1)}'}))">` : `<div class="${cls}">${esc(species).slice(0, 1)}</div>`;
 }
 function fishMedia(catchId, species) {
-  const own = photos[catchId], isSample = species === "Grouper";
-  if (!own && !isSample) return "";
-  let h = `<img class="fishpic" src="${own || "./fish.jpg"}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
-  if (isSample) h += `<details class="clip"><summary>Watch this grouper at the kuppam (22 s)</summary><video src="./catch.mp4" poster="./catch-poster.jpg" controls muted playsinline loop preload="none"></video></details>`;
+  const own = photos[catchId], m = MEDIA[species];
+  if (!own && !m) return "";
+  let h = `<img class="fishpic" src="${own || m.img}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
+  if (m) h += `<details class="clip"><summary>${m.label}</summary><video src="${m.video}" poster="${m.poster}" controls muted playsinline loop preload="none"></video></details>`;
   return h;
 }
 function qrSvg(text) {
@@ -726,7 +730,7 @@ function renderCustomer() {
 function prefEditor(prefs, cu) {
   const by = new Map(prefs.map((p) => [p.key, p]));
   return `<section class="card" id="prefs"><div class="head"><h2>My fish preferences</h2></div>
-    <label class="newfish"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}><span><span class="newtag">New</span><b>Open to trying new fish</b><span class="small">Be first to hear about unusual catches, like a big grouper or Indian salmon, with the photo and freshness score. Order with one tap if you like it.</span></span></label>
+    <label class="newfish"><input type="checkbox" id="p-open"${cu.open ? " checked" : ""}><span><span class="newtag">New</span><b>Open to trying new fish</b><span class="small">Be first to hear about unusual catches, like a big grouper or a leatherjacket, with the photo and freshness score. Order with one tap if you like it.</span></span></label>
     <p class="small">Tick the fish you want, with how much and up to what price. When one lands you're notified and ordered automatically.</p>
     ${speciesList().map((s) => { const p = by.get(s.key); return `<div class="pref${p ? " on" : ""}" data-sp="${esc(s.key)}">
       <input type="checkbox" class="p-on" aria-label="${esc(s.english)}"${p ? " checked" : ""}>
