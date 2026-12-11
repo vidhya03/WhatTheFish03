@@ -247,7 +247,7 @@ const SIM_HOURS = 5.5; // demo: a trip that is too short to be real is fast-forw
 
 // ---------------------------------------------------------------- sample data
 const KUPPAMS = [["Urur Kuppam", 13.0003, 80.2712], ["Thiruvanmiyur", 12.983, 80.264], ["Kottivakkam", 12.9667, 80.26], ["Palavakkam", 12.958, 80.258], ["Neelankarai", 12.949, 80.256], ["Injambakkam", 12.918, 80.252]];
-const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200], ["mackerel", "Mackerel", "Kaanangeluthi", 0.45, 450], ["anchovy", "Anchovy", "Nethili", 0.4, 400], ["salmon", "Indian salmon", "Kaala", 0.4, 1100], ["leatherjacket", "Leatherjacket", "Kilathi", 0.6, 500]];
+const SPECIES = [["grouper", "Grouper", "Kalava", 0.6, 1000], ["seer", "Seer fish", "Vanjaram", 0.35, 1400], ["snapper", "Red snapper", "Sankara", 0.5, 800], ["trevally", "Trevally", "Paarai", 0.5, 700], ["barracuda", "Barracuda", "Sheela", 0.45, 750], ["pomfret", "Pomfret", "Vavval", 0.45, 1200], ["mackerel", "Mackerel", "Kaanangeluthi", 0.45, 450], ["anchovy", "Anchovy", "Nethili", 0.4, 400], ["salmon", "Indian salmon", "Kaala", 0.4, 1100], ["leatherjacket", "Leatherjacket", "Kilathi", 0.6, 500], ["kumara", "Torpedo scad", "Kumara paarai", 0.55, 1600]];
 const FISHERMEN = [["F1", "Murugan", "B1", "Kadal Rani", "Kottivakkam"], ["F2", "Selvam", "B2", "Velankanni", "Urur Kuppam"], ["F3", "Raja", "B3", "Thangam", "Palavakkam"], ["F4", "Kumar", "B4", "Annai", "Injambakkam"]];
 const CUSTOMERS = [["C11", "Vidhya", "Thiruvanmiyur", "WhatsApp", false, 0, "2026-11-19"], ["C01", "Priya", "Adyar", "WhatsApp", false, 0, "2026-11-20"], ["C02", "Arjun", "Besant Nagar", "App", false, 0, "2026-11-21"], ["C03", "Lakshmi", "Thiruvanmiyur", "Phone call", false, 0, "2026-11-22"], ["C04", "Karthik", "Velachery", "SMS", false, 0, "2026-11-22"], ["C05", "Meena", "Palavakkam", "WhatsApp", true, 0.5, "2026-11-23"], ["C06", "Rahul", "OMR", "App", false, 0, "2026-11-24"], ["C07", "Divya", "Neelankarai", "WhatsApp", true, 0.5, "2026-11-25"], ["C08", "Suresh", "Injambakkam", "Phone call", false, 0, "2026-11-25"], ["C09", "Anitha", "Kottivakkam", "SMS", false, 0, "2026-11-26"], ["C10", "Vikram", "Adyar", "App", false, 0, "2026-11-27"]];
 const WANTS = [["C11", "seer", 1200, 1600, false, 1], ["C11", "snapper", 800, 1000, false, 1], ["C11", "mackerel", 400, 600, false, 1], ["C11", "anchovy", 350, 500, false, 1], ["C11", "salmon", 1000, 1400, false, 1],
@@ -366,8 +366,11 @@ RETURN cu.id AS id, cu.name AS name, cu.area AS area, cu.channel AS channel, cu.
        s.base_price AS base`;
 const BID = `MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu})
 MERGE (cu)-[b:BID]->(c)
-SET b.qty_kg = $qty, b.max_price = $max, b.any_price = $anyp, b.auto = $auto, b.at = $at`;
-function placeBid(cu, catchId, qty, max, anyp, auto) { q(BID, { catch: catchId, cu, qty, max, anyp, auto, at: now() }); }
+SET b.qty_kg = $qty, b.max_price = $max, b.any_price = $anyp, b.auto = $auto, b.at = $at, b.pack_price = $pp`;
+function placeBid(cu, catchId, qty, max, anyp, auto, pp = null) { q(BID, { catch: catchId, cu, qty, max, anyp, auto, at: now(), pp }); }
+// boneless pack sizes sold at a set price; the size offered depends on the season
+const PACKS = { "Torpedo scad": { sizes: [[0.2, 400], [0.5, 800]], note: "Boneless only. Pack size depends on the season: 200 g for ₹400 or 500 g for ₹800." } };
+const packLabel = (qty, price) => (qty < 1 ? Math.round(qty * 1000) + " g" : qty + " kg") + " · " + rupee(price);
 const cancelBid = (cu, catchId) => q("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $catch}) DELETE b", { cu, catch: catchId });
 
 // Notifications run as their own workflow: the first channel the customer ticked goes out at once,
@@ -424,7 +427,7 @@ function computeYield(catchId) {
 const BIDS = `MATCH (c:Catch {id: $catch})-[:OF_SPECIES]->(s:Species)
 MATCH (cu:Customer)-[b:BID]->(c)
 RETURN cu.id AS id, cu.name AS name, b.qty_kg AS qty_kg, b.any_price AS any_price,
-       b.max_price AS max_price, cu.since AS since, s.base_price AS base_price, c.fillet_kg AS supply`;
+       b.max_price AS max_price, b.pack_price AS pack_price, cu.since AS since, s.base_price AS base_price, c.fillet_kg AS supply`;
 function allocate(catchId) {
   q("MATCH (:Customer)-[r:WON|WAITLISTED]->(:Catch {id: $catch}) DELETE r", { catch: catchId });
   const bids = q(BIDS, { catch: catchId });
@@ -444,7 +447,7 @@ function allocate(catchId) {
     rule = `Orders ${kg(demand)} > fillet ${kg(supply)}, so it went to auction. Winners pay one clearing price: the highest losing bid + ₹10 = ${rupee(price)}/kg (never below ${rupee(base)}, never above a winner's own limit).`;
   }
   winners.forEach((w, i) => {
-    w.price = w.any_price ? price : Math.min(price, w.max_price);
+    w.price = mode === "fixed" && w.pack_price ? Math.round(w.pack_price / w.qty_kg) : w.any_price ? price : Math.min(price, w.max_price);
     q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) CREATE (cu)-[:WON {price_per_kg: $p, qty_kg: $qty, rank: $rank, mode: $mode}]->(c)", { catch: catchId, cu: w.id, p: w.price, qty: w.qty_kg, rank: i + 1, mode });
   });
   for (const l of losers) q("MATCH (c:Catch {id: $catch}), (cu:Customer {id: $cu}) CREATE (cu)-[:WAITLISTED {max_price: $p}]->(c)", { catch: catchId, cu: l.id, p: l.max_price });
@@ -520,6 +523,7 @@ async function checkFish(catchId, file, declared, slider) {
 const photos = {}; // catch id -> photo the fisherman picked
 const MEDIA = { // sample photo and clip shown for a species when the fisherman hasn't added one
   "Grouper": { img: "./fish.jpg", video: "./catch.mp4", poster: "./catch-poster.jpg", label: "Watch this grouper at the kuppam (22 s)" },
+  "Torpedo scad": { img: "./kumara.jpg" },
   "Leatherjacket": { img: "./leatherjacket.jpg", video: "./leatherjacket.mp4", poster: "./leatherjacket-poster.jpg", label: "Watch this leatherjacket at the kuppam (5 s)" },
 };
 const cy = (c) => `<details class="cy"><summary>Show the Cypher</summary><pre>${esc(c.trim())}</pre></details>`;
@@ -532,7 +536,7 @@ function fishMedia(catchId, species) {
   const own = photos[catchId], m = MEDIA[species];
   if (!own && !m) return "";
   let h = `<img class="fishpic" src="${own || m.img}" alt="The ${esc(species)} from this catch" onerror="this.remove()">`;
-  if (m) h += `<details class="clip"><summary>${m.label}</summary><video src="${m.video}" poster="${m.poster}" controls muted playsinline loop preload="none"></video></details>`;
+  if (m?.video) h += `<details class="clip"><summary>${m.label}</summary><video src="${m.video}" poster="${m.poster}" controls muted playsinline loop preload="none"></video></details>`;
   return h;
 }
 function qrSvg(text) {
@@ -686,12 +690,14 @@ RETURN t.departed_at AS dep, t.hours AS hours, t.max_km AS km, t.certified AS ok
 
 // ---------------------------------------------------------------- customer
 function offerItem(c, cu) {
-  const bid = q1("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $c}) RETURN b.qty_kg AS qty, b.max_price AS max, b.any_price AS anyp, b.auto AS auto", { cu, c: c.id });
+  const bid = q1("MATCH (:Customer {id: $cu})-[b:BID]->(:Catch {id: $c}) RETURN b.qty_kg AS qty, b.max_price AS max, b.any_price AS anyp, b.auto AS auto, b.pack_price AS pp", { cu, c: c.id });
   const res = q1("MATCH (:Customer {id: $cu})-[r:WON|WAITLISTED]->(:Catch {id: $c}) RETURN type(r) AS t, r.price_per_kg AS price, r.qty_kg AS qty", { cu, c: c.id });
   let action;
-  if (res) action = res.t === "WON" ? `<div class="mine">Yours: ${kg(res.qty)} at ${rupee(res.price)}/kg</div>` : `<div class="mine" style="background:var(--ambertint);color:var(--amber)">Waitlisted for the next catch</div>`;
-  else if (bid) action = `<div class="mine">You're in: ${kg(bid.qty)}, ${bid.anyp ? "price doesn't matter" : "up to " + rupee(bid.max) + "/kg"}${bid.auto ? " (from your preferences)" : ""} <button class="link" data-cancel="${esc(c.id)}">Cancel</button></div>`;
+  if (res) action = res.t === "WON" ? `<div class="mine">Yours: ${kg(res.qty)} for ${rupee(Math.round(res.price * res.qty))} (${rupee(res.price)}/kg)</div>` : `<div class="mine" style="background:var(--ambertint);color:var(--amber)">Waitlisted for the next catch</div>`;
+  else if (bid) action = `<div class="mine">You're in: ${bid.pp ? packLabel(bid.qty, bid.pp) + " pack" : kg(bid.qty) + ", " + (bid.anyp ? "price doesn't matter" : "up to " + rupee(bid.max) + "/kg")}${bid.auto ? " (from your preferences)" : ""} <button class="link" data-cancel="${esc(c.id)}">Cancel</button></div>`;
+  else if (PACKS[c.species]) action = `<div class="btns">${PACKS[c.species].sizes.map(([qty, pp], i) => `<button class="btn sm${i ? " alt" : ""}" data-order="${esc(c.id)}" data-qty="${qty}" data-pp="${pp}">Order ${packLabel(qty, pp)}</button>`).join("")}</div>`;
   else action = `<div class="btns"><button class="btn sm" data-order="${esc(c.id)}" data-qty="0.5">Order 0.5 kg</button><button class="btn sm alt" data-order="${esc(c.id)}" data-qty="1">Order 1 kg</button></div>`;
+  if (PACKS[c.species] && !res) action = `<p class="small">${PACKS[c.species].note}</p>` + action;
   return `<div class="offer">${fishThumb(c.id, c.species)}<div><h3>${esc(c.species)} · ${esc(c.tamil)}</h3>
     <div class="meta"><span class="badge ${c.label.replace(" ", "-")}">Freshness ${c.fr}</span><span class="chip">Certified trip</span><span class="chip">${esc(c.boat)}, ${esc(c.kuppam)}</span></div>
     <div class="small">${when(c.landed)} · about ${kg(c.fillet || 0)} boneless · from ${rupee(c.base)}/kg${c.reason ? " · " + esc(c.reason) : ""}</div>${trailHtml(trail(c.id, cu))}${action}</div></div>`;
@@ -723,7 +729,7 @@ function renderCustomer() {
       ${packs.length ? `<p class="small">Tap a pack to see its journey from the boat to your door.</p><div class="packs">${packs.map((p) => packCard({ ...p, customer: p.sp })).join("")}</div>` : pending.length ? "" : `<div class="empty">Your packs appear here once orders close and the fish is cleaned.</div>`}</section>
     ${prefEditor(prefs, cu)}`;
   bindLogout(el, renderCustomer); bindPacks(el);
-  $$("[data-order]", el).forEach((b) => (b.onclick = () => { const c = all.find((x) => x.id === b.dataset.order); placeBid(me.customer, c.id, Number(b.dataset.qty), c.base, false, false); renderCustomer(); }));
+  $$("[data-order]", el).forEach((b) => (b.onclick = () => { const c = all.find((x) => x.id === b.dataset.order); const qty = Number(b.dataset.qty), pp = b.dataset.pp ? Number(b.dataset.pp) : null; placeBid(me.customer, c.id, qty, pp ? Math.round(pp / qty) : c.base, false, false, pp); renderCustomer(); }));
   $$("[data-cancel]", el).forEach((b) => (b.onclick = () => { cancelBid(me.customer, b.dataset.cancel); renderCustomer(); }));
   bindPrefs(el);
 }
@@ -905,13 +911,13 @@ function showJourney(id) {
     [`Landed at ${r.kuppam}`, `${c.raw_kg} kg whole ${r.species}`, c.landed_at],
     [`Freshness ${s.freshness}/100 (${s.label})`, (s.mode === "ai" ? "AI photo check: " : "Slider score: ") + (s.reasons || []).join("; "), s.at],
     ["Cleaned and filleted", `${r.cleaner}, boneless`, p.packed_at],
-    [`Packed for ${r.customer}`, `${p.qty_kg} kg at ${rupee(p.price_per_kg)}/kg`, p.packed_at],
+    [`Packed for ${r.customer}`, `${p.qty_kg} kg at ${rupee(p.price_per_kg)}/kg = ${rupee(Math.round(p.qty_kg * p.price_per_kg))}`, p.packed_at],
     [`Out for delivery via ${r.courier}`, `To ${r.area}`, null],
   ];
   const j = $("#journey");
   j.innerHTML = `<div class="btns" style="margin-top:20px"><button class="btn alt" id="back">← Back</button></div>
     <section class="card"><div class="label">Boneless fillet</div><div class="big" style="margin:6px 0">${esc(r.species)}</div>
-    <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(p.price_per_kg)}/kg</div>
+    <div class="num">${esc(r.tamil)} · ${p.qty_kg} kg · ${rupee(Math.round(p.qty_kg * p.price_per_kg))}</div>
     <div style="margin-top:12px"><span class="badge ${esc(s.label).replace(" ", "-")}">Freshness ${s.freshness}/100 · ${esc(s.label)}</span></div>
     <div class="code" style="margin-top:12px">${esc(id)}</div></section>
     <section class="card"><h2 style="margin-bottom:16px">Journey</h2><ol class="timeline">${stepsJ.map(([tt, d, at], i) => `<li class="${at ? "" : "pend"}"><div class="t">${esc(tt)}</div><div class="small">${esc(d)}</div>${i === 1 ? fishMedia(c.id, r.species) : ""}<div class="small">${when(at)}</div></li>`).join("")}</ol>${cy(TRACE)}</section>
