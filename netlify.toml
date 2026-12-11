@@ -1,0 +1,9 @@
+# Netlify serves the browser version (RelateDB on WebAssembly) from web/.
+[build]
+  publish = "web"
+  command = ""
+
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
