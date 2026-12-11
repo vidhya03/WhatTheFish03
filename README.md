@@ -60,16 +60,29 @@ Open the live demo, or run `python3 -m http.server 8000 -d web` and open http://
 ## Graph model
 
 ```
-(Fisherman)-[:OWNS]->(Boat)-[:MADE]->(Trip)
-(Boat)-[:LANDED]->(Catch)-[:FROM_TRIP]->(Trip)
+(Fisherman)-[:OWNS]->(Boat)-[:BASED_AT]->(Kuppam)
+(Boat)-[:MADE]->(Trip {departed_at, returned_at, gps, lats, lngs, max_km, hours, certified, status, outcome})-[:DEPARTED_FROM]->(Kuppam)
+(Boat)-[:LANDED]->(Catch)-[:AT]->(Kuppam)
+(Catch)-[:FROM_TRIP]->(Trip)
 (Catch)-[:HAS_SCAN]->(Scan)-[:IDENTIFIED_AS]->(Species)
-(Customer)-[:WANTS {min_price, max_price}]->(Species)
-(Customer)-[:BID]->(Catch)    (Catch)-[:NOTIFY {channel, step}]->(Customer)
-(Customer)-[:WON {price_per_kg}]->(Catch)
-(Pack)-[:CUT_FROM]->(Catch)   (Pack)-[:FOR]->(Customer)   (Pack)-[:CLEANED_BY]->(Cleaner)
+(Catch)-[:OF_SPECIES]->(Species)
+(Customer)-[:WANTS {min_price, max_price, any_price, qty_kg}]->(Species)
+(Customer)-[:BOUGHT {times, rating}]->(Species)
+(Catch)-[:OFFERED_TO {channel, reason, at}]->(Customer)
+(Catch)-[:NOTIFY {channel, step, due_at, status}]->(Customer)
+(Customer)-[:BID {qty_kg, max_price, any_price, auto, pack_price, at}]->(Catch)
+(Customer)-[:WON {price_per_kg, qty_kg, rank, mode}]->(Catch)
+(Customer)-[:WAITLISTED {max_price}]->(Catch)
+(Pack)-[:CUT_FROM]->(Catch)
+(Pack)-[:CLEANED_BY]->(Cleaner)-[:LOCATED_AT]->(Kuppam)
+(Pack)-[:FOR]->(Customer)
+(Pack)-[:SHIPPED_VIA]->(Courier)
 ```
 
-More detail, including the full model and project layout, is in [README_OLD.md](README_OLD.md).
+- Trip `status` is `at_sea` or `back`; `outcome` is `returned`, `catch`, `no_catch` or `closed`.
+- `BID` links are written by the browser app. The Python agent works out bids from `WANTS` and `OFFERED_TO` instead.
+
+The project layout is in [README_OLD.md](README_OLD.md).
 
 ## Author
 
